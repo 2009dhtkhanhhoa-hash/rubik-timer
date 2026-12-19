@@ -437,6 +437,31 @@
     .settings-range { grid-template-columns:92px minmax(0,1fr) 44px; gap:7px; }
   }
 
+  .crop-modal {
+    position:fixed; inset:0; z-index:680; display:flex; align-items:center; justify-content:center;
+    padding:16px; background:rgba(0,0,0,.72); -webkit-backdrop-filter:blur(9px); backdrop-filter:blur(9px);
+    opacity:0; visibility:hidden; pointer-events:none; transition:opacity .2s ease, visibility .2s ease;
+  }
+  .crop-modal.open { opacity:1; visibility:visible; pointer-events:auto; }
+  .crop-panel {
+    width:min(100%,460px); max-height:90vh; overflow-y:auto; display:flex; flex-direction:column; gap:15px;
+    padding:16px; border:1px solid var(--glass-border); border-radius:22px;
+    background:var(--glass-bg-strong); -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur);
+    box-shadow:0 18px 55px rgba(0,0,0,.4);
+  }
+  .crop-viewport {
+    position:relative; width:100%; aspect-ratio:3/4; max-height:52vh; margin:auto; overflow:hidden;
+    border-radius:14px; background:#151515; touch-action:none; cursor:grab; user-select:none;
+  }
+  .crop-viewport.dragging { cursor:grabbing; }
+  #cropImage { position:absolute; max-width:none; max-height:none; width:auto; height:auto; pointer-events:none; -webkit-user-drag:none; }
+  .crop-frame-hint { position:absolute; inset:0; display:flex; align-items:flex-end; justify-content:center; padding:10px; color:white; font-size:11px; text-shadow:0 1px 4px #000; pointer-events:none; background:linear-gradient(transparent 75%,rgba(0,0,0,.28)); }
+  .crop-zoom-row { display:grid; grid-template-columns:75px minmax(0,1fr) 48px; align-items:center; gap:10px; font-size:13px; }
+  .crop-zoom-row input { width:100%; accent-color:var(--accent); touch-action:pan-y; }
+  .crop-zoom-row strong { text-align:right; font-variant-numeric:tabular-nums; }
+  .crop-actions { display:flex; gap:9px; }
+  .crop-actions button { flex:1; justify-content:center; }
+
   .scramble-card { padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; }
   .scramble-card > .btn { align-self: flex-start; }
 
@@ -1239,6 +1264,31 @@
     </div>
   </div>
 
+  <div class="crop-modal" id="cropModal" aria-hidden="true">
+    <div class="crop-panel" role="dialog" aria-modal="true" aria-labelledby="cropTitle">
+      <div class="settings-head">
+        <div>
+          <div class="settings-title" id="cropTitle">🖼️ Chỉnh khung hình nền</div>
+          <div class="settings-subtitle">Kéo ảnh để căn chỉnh, phóng to hoặc thu nhỏ</div>
+        </div>
+        <button class="icon-btn" id="cropCancel" aria-label="Hủy">✕</button>
+      </div>
+      <div class="crop-viewport" id="cropViewport">
+        <img id="cropImage" alt="Xem trước ảnh nền">
+        <div class="crop-frame-hint">Khung hình hiển thị trên trang</div>
+      </div>
+      <div class="crop-zoom-row">
+        <label for="cropZoom">Thu phóng</label>
+        <input type="range" id="cropZoom" min="100" max="250" step="1" value="100">
+        <strong id="cropZoomValue">100%</strong>
+      </div>
+      <div class="crop-actions">
+        <button class="btn ghost" id="cropReset">Căn giữa</button>
+        <button class="btn accent" id="cropApply">Dùng ảnh này</button>
+      </div>
+    </div>
+  </div>
+
   <section class="glass scramble-card">
     <div class="label">Scramble</div>
     <div class="scramble" id="scramble">—</div>
@@ -1693,50 +1743,124 @@
 
   $('bgPickerBtn').addEventListener('click', () => bgFileInput.click());
 
+  const cropModal = $('cropModal');
+  const cropViewport = $('cropViewport');
+  const cropImage = $('cropImage');
+  const cropZoom = $('cropZoom');
+  const cropZoomValue = $('cropZoomValue');
+  let cropObjectUrl = '';
+  let cropScale = 1;
+  let cropLeft = 0;
+  let cropTop = 0;
+  let cropBaseWidth = 0;
+  let cropBaseHeight = 0;
+  let cropPointer = null;
+
+  function layoutCropImage() {
+    const vw = cropViewport.clientWidth;
+    const vh = cropViewport.clientHeight;
+    if (!vw || !vh || !cropImage.naturalWidth) return;
+    const cover = Math.max(vw / cropImage.naturalWidth, vh / cropImage.naturalHeight);
+    cropBaseWidth = cropImage.naturalWidth * cover;
+    cropBaseHeight = cropImage.naturalHeight * cover;
+    const iw = cropBaseWidth * cropScale;
+    const ih = cropBaseHeight * cropScale;
+    cropLeft = Math.min(0, Math.max(vw - iw, cropLeft));
+    cropTop = Math.min(0, Math.max(vh - ih, cropTop));
+    cropImage.style.width = iw + 'px';
+    cropImage.style.height = ih + 'px';
+    cropImage.style.left = cropLeft + 'px';
+    cropImage.style.top = cropTop + 'px';
+  }
+
+  function closeCrop() {
+    cropModal.classList.remove('open');
+    cropModal.setAttribute('aria-hidden', 'true');
+    cropPointer = null;
+    cropViewport.classList.remove('dragging');
+    if (cropObjectUrl) URL.revokeObjectURL(cropObjectUrl);
+    cropObjectUrl = '';
+    bgFileInput.value = '';
+  }
+
+  function openCrop(file) {
+    if (cropObjectUrl) URL.revokeObjectURL(cropObjectUrl);
+    cropObjectUrl = URL.createObjectURL(file);
+    cropImage.onload = () => {
+      cropScale = 1;
+      cropZoom.value = '100';
+      cropZoomValue.textContent = '100%';
+      cropLeft = 0;
+      cropTop = 0;
+      requestAnimationFrame(() => {
+        layoutCropImage();
+        cropModal.classList.add('open');
+        cropModal.setAttribute('aria-hidden', 'false');
+      });
+    };
+    cropImage.onerror = closeCrop;
+    cropImage.src = cropObjectUrl;
+  }
+
+  $('cropCancel').addEventListener('click', closeCrop);
+  cropModal.addEventListener('click', (e) => { if (e.target === cropModal) closeCrop(); });
+  $('cropReset').addEventListener('click', () => {
+    cropScale = 1; cropLeft = 0; cropTop = 0;
+    cropZoom.value = '100'; cropZoomValue.textContent = '100%'; layoutCropImage();
+  });
+  cropZoom.addEventListener('input', () => {
+    const oldScale = cropScale;
+    cropScale = Number(cropZoom.value) / 100;
+    const vw = cropViewport.clientWidth, vh = cropViewport.clientHeight;
+    const centerX = (vw / 2 - cropLeft) / (oldScale);
+    const centerY = (vh / 2 - cropTop) / (oldScale);
+    cropLeft = vw / 2 - centerX * cropScale;
+    cropTop = vh / 2 - centerY * cropScale;
+    cropZoomValue.textContent = cropZoom.value + '%';
+    layoutCropImage();
+  });
+  cropViewport.addEventListener('pointerdown', (e) => {
+    cropPointer = { id:e.pointerId, x:e.clientX, y:e.clientY, left:cropLeft, top:cropTop };
+    cropViewport.setPointerCapture(e.pointerId);
+    cropViewport.classList.add('dragging');
+  });
+  cropViewport.addEventListener('pointermove', (e) => {
+    if (!cropPointer || cropPointer.id !== e.pointerId) return;
+    cropLeft = cropPointer.left + e.clientX - cropPointer.x;
+    cropTop = cropPointer.top + e.clientY - cropPointer.y;
+    layoutCropImage();
+  });
+  const endCropDrag = () => { cropPointer = null; cropViewport.classList.remove('dragging'); };
+  cropViewport.addEventListener('pointerup', endCropDrag);
+  cropViewport.addEventListener('pointercancel', endCropDrag);
+  window.addEventListener('resize', layoutCropImage);
+
+  $('cropApply').addEventListener('click', () => {
+    if (!cropImage.naturalWidth) return;
+    const vw = cropViewport.clientWidth, vh = cropViewport.clientHeight;
+    const scale = cropBaseWidth * cropScale / cropImage.naturalWidth;
+    const sx = Math.max(0, (0 - cropLeft) / scale);
+    const sy = Math.max(0, (0 - cropTop) / scale);
+    const sw = Math.min(cropImage.naturalWidth - sx, vw / scale);
+    const sh = Math.min(cropImage.naturalHeight - sy, vh / scale);
+    const canvas = document.createElement('canvas');
+    canvas.width = 1200; canvas.height = 1600;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#111'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(cropImage, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+    let dataUrl = '';
+    try { dataUrl = canvas.toDataURL('image/jpeg', 0.86); } catch {}
+    if (dataUrl) {
+      applyBgDataUrl(dataUrl);
+      bgDB.set('bg', dataUrl).catch(() => { store.set('rubik-bg-photo', dataUrl); });
+      cloudBg.save(dataUrl).catch(() => {});
+    }
+    closeCrop();
+  });
+
   bgFileInput.addEventListener('change', (e) => {
     const file = e.target.files && e.target.files[0];
-    if (!file) return;
-
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-
-    img.onload = () => {
-      const MAX = 1400;
-      let w = img.naturalWidth || img.width;
-      let h = img.naturalHeight || img.height;
-      if (w > MAX || h > MAX) {
-        const s = Math.min(MAX / w, MAX / h);
-        w = Math.round(w * s);
-        h = Math.round(h * s);
-      }
-
-      const canvas = document.createElement('canvas');
-      canvas.width = w;
-      canvas.height = h;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0, w, h);
-
-      let dataUrl = '';
-      try { dataUrl = canvas.toDataURL('image/jpeg', 0.8); } catch {}
-
-      URL.revokeObjectURL(url);
-
-      if (dataUrl) {
-        applyBgDataUrl(dataUrl);
-        bgDB.set('bg', dataUrl).catch(() => {
-          store.set('rubik-bg-photo', dataUrl);
-        });
-        cloudBg.save(dataUrl).catch(() => {});
-      }
-      bgFileInput.value = '';
-    };
-
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      bgFileInput.value = '';
-    };
-
-    img.src = url;
+    if (file) openCrop(file);
   });
 
   /* ══════ SNOW TOGGLE ══════ */
@@ -3046,7 +3170,7 @@
   /* ══════ PWA / ONLINE STATUS ══════ */
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('sw.js?v=9', { updateViaCache: 'none' }).catch(() => {});
+      navigator.serviceWorker.register('sw.js?v=10', { updateViaCache: 'none' }).catch(() => {});
     });
   }
 
