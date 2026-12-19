@@ -1,0 +1,13 @@
+{
+  "name": "Rubik Timer",
+  "short_name": "Rubik Timer",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a0a20",
+  "theme_color": "#0a0a20",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
