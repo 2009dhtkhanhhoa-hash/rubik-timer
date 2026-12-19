@@ -1,4 +1,4 @@
-const CACHE = 'rubik-timer-v7';
+const CACHE = 'rubik-timer-v8';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (e) => {
@@ -15,18 +15,39 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
+
+  const url = new URL(e.request.url);
+  const isAppDocument = e.request.mode === 'navigate' ||
+    (url.origin === location.origin && (url.pathname.endsWith('/index.html') || url.pathname.endsWith('/')));
+
+  // Luôn ưu tiên HTML mới từ GitHub Pages để Safari không giữ giao diện cũ.
+  if (isAppDocument) {
+    e.respondWith(
+      fetch(e.request, { cache: 'no-store' })
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put('./index.html', copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match('./index.html'))
+    );
+    return;
+  }
+
   e.respondWith(
-    caches.match(e.request, { ignoreSearch: true }).then((cached) => {
+    caches.match(e.request).then((cached) => {
       if (cached) return cached;
       return fetch(e.request)
         .then((res) => {
-          if (res && res.ok && new URL(e.request.url).origin === location.origin) {
+          if (res && res.ok && url.origin === location.origin) {
             const copy = res.clone();
             caches.open(CACHE).then((c) => c.put(e.request, copy));
           }
           return res;
         })
-        .catch(() => (e.request.mode === 'navigate' ? caches.match('./index.html') : Response.error()));
+        .catch(() => Response.error());
     })
   );
 });
