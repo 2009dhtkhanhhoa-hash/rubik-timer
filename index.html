@@ -1043,6 +1043,27 @@
     height: 100% !important;
   }
 
+  .cube-speed-control {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 10px 12px;
+    border-radius: 13px;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid var(--glass-border);
+  }
+  .cube-speed-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 13px;
+  }
+  .cube-speed-heading label { color: var(--text); font-weight: 700; }
+  .cube-speed-heading strong { color: var(--accent); font-variant-numeric: tabular-nums; }
+  #cubeSpeed { width: 100%; margin: 2px 0; accent-color: var(--accent); cursor: pointer; }
+  .cube-speed-ends { display: flex; justify-content: space-between; font-size: 11px; opacity: 0.7; }
+
   .cube-scramble {
     font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
     font-size: 13px;
@@ -1255,6 +1276,15 @@
       <button class="icon-btn" id="cubeClose" title="Đóng" aria-label="Đóng">✕</button>
     </div>
     <div class="cube-viewport" id="cubeViewport"></div>
+    <div class="cube-speed-control">
+      <div class="cube-speed-heading">
+        <label for="cubeSpeed">⚙️ Tốc độ mô phỏng</label>
+        <strong id="cubeSpeedValue">500 ms/lượt</strong>
+      </div>
+      <input id="cubeSpeed" type="range" min="200" max="1200" step="50" value="500"
+        aria-label="Điều chỉnh tốc độ xoay mô phỏng 3D">
+      <div class="cube-speed-ends"><span>Nhanh</span><span>Chậm</span></div>
+    </div>
     <div class="cube-scramble" id="cubeScramble">—</div>
   </div>
 </div>
@@ -2452,8 +2482,15 @@
   const cubeCloseBtn = $('cubeClose');
   const cubeReplayBtn = $('cubeReplay');
   const preview3DBtn = $('preview3D');
+  const cubeSpeedInput = $('cubeSpeed');
+  const cubeSpeedValue = $('cubeSpeedValue');
+  cubeSpeedInput.addEventListener('input', () => {
+    cubeAnimationSpeed = Number(cubeSpeedInput.value);
+    cubeSpeedValue.textContent = `${cubeAnimationSpeed} ms/lượt`;
+  });
 
   let rubik3D = null;
+  let cubeAnimationSpeed = 500;
 
   function createRubik3D(container) {
     const canvas = document.createElement('canvas');
@@ -2854,15 +2891,14 @@
           anim = null;
           initCube();
         }
-        const duration = opts.duration || 500;
         const moves = scramble.trim().split(/\s+/).filter(Boolean);
         for (const m of moves) {
           if (cancelled) break;
           const parsed = parseMove(m);
           if (!parsed) continue;
+          const duration = cubeAnimationSpeed;
           await runMove(parsed, duration);
-          // nghỉ rất ngắn giữa các bước để mắt theo kịp
-          await new Promise(r => setTimeout(r, 120));
+          await new Promise(r => setTimeout(r, Math.round(duration * 0.24)));
         }
       },
       cancel() {
@@ -2932,7 +2968,7 @@
   /* ══════ PWA / ONLINE STATUS ══════ */
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('sw.js?v=6', { updateViaCache: 'none' }).catch(() => {});
+      navigator.serviceWorker.register('sw.js?v=7', { updateViaCache: 'none' }).catch(() => {});
     });
   }
 
