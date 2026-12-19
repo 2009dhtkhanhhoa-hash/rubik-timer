@@ -2854,7 +2854,7 @@
           anim = null;
           initCube();
         }
-        const duration = opts.duration || 220;
+        const duration = opts.duration || 500;
         const moves = scramble.trim().split(/\s+/).filter(Boolean);
         for (const m of moves) {
           if (cancelled) break;
@@ -2862,7 +2862,7 @@
           if (!parsed) continue;
           await runMove(parsed, duration);
           // nghỉ rất ngắn giữa các bước để mắt theo kịp
-          await new Promise(r => setTimeout(r, 40));
+          await new Promise(r => setTimeout(r, 120));
         }
       },
       cancel() {
@@ -2932,7 +2932,7 @@
   /* ══════ PWA / ONLINE STATUS ══════ */
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('sw.js?v=5', { updateViaCache: 'none' }).catch(() => {});
+      navigator.serviceWorker.register('sw.js?v=6', { updateViaCache: 'none' }).catch(() => {});
     });
   }
 
