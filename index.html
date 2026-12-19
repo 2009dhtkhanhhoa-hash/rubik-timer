@@ -1654,15 +1654,19 @@
         motionStatus.textContent = 'Thiết bị hoặc trình duyệt không hỗ trợ cảm biến chuyển động';
         return;
       }
+      // Request both sensor permissions immediately inside the tap gesture on iOS.
+      const permissionRequests = [];
       if (typeof DeviceOrientationEvent !== 'undefined' &&
           typeof DeviceOrientationEvent.requestPermission === 'function') {
-        const permission = await DeviceOrientationEvent.requestPermission();
-        if (permission !== 'granted') throw new Error('orientation-denied');
+        permissionRequests.push(DeviceOrientationEvent.requestPermission());
       }
       if (typeof DeviceMotionEvent !== 'undefined' &&
           typeof DeviceMotionEvent.requestPermission === 'function') {
-        const permission = await DeviceMotionEvent.requestPermission();
-        if (permission !== 'granted') throw new Error('motion-denied');
+        permissionRequests.push(DeviceMotionEvent.requestPermission());
+      }
+      const permissions = await Promise.all(permissionRequests);
+      if (permissions.some(permission => permission !== 'granted')) {
+        throw new Error('sensor-permission-denied');
       }
       window.addEventListener('deviceorientation', handleDeviceOrientation, true);
       window.addEventListener('devicemotion', handleDeviceMotion, true);
