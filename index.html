@@ -420,6 +420,35 @@
     transform: translateY(10px) scale(.98); transition: transform .22s ease;
   }
   .settings-modal.open .settings-panel { transform: translateY(0) scale(1); }
+
+  /* Keep settings text readable regardless of the selected wallpaper. */
+  [data-theme="dark"] .settings-panel {
+    --settings-text: #f8faff;
+    --settings-muted: #dce4f7;
+    --settings-section-bg: rgba(255,255,255,.075);
+    background: rgba(17, 19, 34, .97);
+    color: var(--settings-text);
+    border-color: rgba(255,255,255,.42);
+  }
+  [data-theme="light"] .settings-panel {
+    --settings-text: #171a2b;
+    --settings-muted: #424963;
+    --settings-section-bg: rgba(30, 42, 75, .055);
+    background: rgba(250, 252, 255, .98);
+    color: var(--settings-text);
+    border-color: rgba(40, 50, 80, .28);
+  }
+  .settings-panel .settings-title,
+  .settings-panel .settings-option strong { color: var(--settings-text) !important; }
+  .settings-panel .settings-subtitle,
+  .settings-panel .settings-range label,
+  .settings-panel .settings-option small { color: var(--settings-muted) !important; }
+  .settings-panel .settings-section { background: var(--settings-section-bg); }
+  .settings-panel .settings-section-title { color: var(--accent); }
+  .settings-panel .settings-range .glass-val { color: var(--settings-text); }
+  [data-theme="dark"] .settings-panel .settings-section-title { color: #b9ceff; }
+  [data-theme="light"] .settings-panel .settings-section-title { color: #2447b8; }
+
   .settings-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
   .settings-title { font-size:17px; font-weight:800; color:var(--text); }
   .settings-subtitle { margin-top:3px; font-size:12px; color:var(--muted); }
@@ -3225,7 +3254,7 @@
   /* ══════ PWA / ONLINE STATUS ══════ */
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('sw.js?v=11', { updateViaCache: 'none' }).catch(() => {});
+      navigator.serviceWorker.register('sw.js?v=12', { updateViaCache: 'none' }).catch(() => {});
     });
   }
 
