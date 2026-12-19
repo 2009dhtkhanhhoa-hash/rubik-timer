@@ -1,4 +1,4 @@
-const CACHE = 'rubik-timer-v8';
+const CACHE = 'rubik-timer-v9';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (e) => {
