@@ -1755,6 +1755,35 @@
   let cropBaseWidth = 0;
   let cropBaseHeight = 0;
   let cropPointer = null;
+  const cropPointers = new Map();
+  let cropPinch = null;
+
+  function cropDistance(a, b) {
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  }
+  function cropMidpoint(a, b) {
+    return { x:(a.x + b.x) / 2, y:(a.y + b.y) / 2 };
+  }
+  function syncCropZoom() {
+    cropZoom.value = String(Math.round(cropScale * 100));
+    cropZoomValue.textContent = cropZoom.value + '%';
+  }
+  function beginCropGesture() {
+    const pts = [...cropPointers.values()];
+    if (pts.length >= 2) {
+      const mid = cropMidpoint(pts[0], pts[1]);
+      cropPinch = {
+        distance: Math.max(1, cropDistance(pts[0], pts[1])),
+        scale: cropScale,
+        anchorX: (mid.x - cropLeft) / cropScale,
+        anchorY: (mid.y - cropTop) / cropScale
+      };
+      cropPointer = null;
+    } else if (pts.length === 1) {
+      cropPinch = null;
+      cropPointer = { id:pts[0].id, x:pts[0].x, y:pts[0].y, left:cropLeft, top:cropTop };
+    }
+  }
 
   function layoutCropImage() {
     const vw = cropViewport.clientWidth;
@@ -1777,6 +1806,8 @@
     cropModal.classList.remove('open');
     cropModal.setAttribute('aria-hidden', 'true');
     cropPointer = null;
+    cropPointers.clear();
+    cropPinch = null;
     cropViewport.classList.remove('dragging');
     if (cropObjectUrl) URL.revokeObjectURL(cropObjectUrl);
     cropObjectUrl = '';
@@ -1820,19 +1851,43 @@
     layoutCropImage();
   });
   cropViewport.addEventListener('pointerdown', (e) => {
-    cropPointer = { id:e.pointerId, x:e.clientX, y:e.clientY, left:cropLeft, top:cropTop };
-    cropViewport.setPointerCapture(e.pointerId);
+    e.preventDefault();
+    cropPointers.set(e.pointerId, { id:e.pointerId, x:e.clientX, y:e.clientY });
+    try { cropViewport.setPointerCapture(e.pointerId); } catch {}
     cropViewport.classList.add('dragging');
+    beginCropGesture();
   });
   cropViewport.addEventListener('pointermove', (e) => {
-    if (!cropPointer || cropPointer.id !== e.pointerId) return;
-    cropLeft = cropPointer.left + e.clientX - cropPointer.x;
-    cropTop = cropPointer.top + e.clientY - cropPointer.y;
-    layoutCropImage();
+    if (!cropPointers.has(e.pointerId)) return;
+    e.preventDefault();
+    cropPointers.set(e.pointerId, { id:e.pointerId, x:e.clientX, y:e.clientY });
+    const pts = [...cropPointers.values()];
+    if (pts.length >= 2 && cropPinch) {
+      const mid = cropMidpoint(pts[0], pts[1]);
+      cropScale = Math.min(2.5, Math.max(1, cropPinch.scale * cropDistance(pts[0], pts[1]) / cropPinch.distance));
+      cropLeft = mid.x - cropPinch.anchorX * cropScale;
+      cropTop = mid.y - cropPinch.anchorY * cropScale;
+      syncCropZoom();
+      layoutCropImage();
+    } else if (pts.length === 1 && cropPointer && cropPointer.id === e.pointerId) {
+      cropLeft = cropPointer.left + e.clientX - cropPointer.x;
+      cropTop = cropPointer.top + e.clientY - cropPointer.y;
+      layoutCropImage();
+    }
   });
-  const endCropDrag = () => { cropPointer = null; cropViewport.classList.remove('dragging'); };
+  const endCropDrag = (e) => {
+    if (e && cropPointers.has(e.pointerId)) cropPointers.delete(e.pointerId);
+    cropPinch = null;
+    const pts = [...cropPointers.values()];
+    if (pts.length) beginCropGesture();
+    else {
+      cropPointer = null;
+      cropViewport.classList.remove('dragging');
+    }
+  };
   cropViewport.addEventListener('pointerup', endCropDrag);
   cropViewport.addEventListener('pointercancel', endCropDrag);
+  cropViewport.addEventListener('lostpointercapture', endCropDrag);
   window.addEventListener('resize', layoutCropImage);
 
   $('cropApply').addEventListener('click', () => {
@@ -3170,7 +3225,7 @@
   /* ══════ PWA / ONLINE STATUS ══════ */
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('sw.js?v=10', { updateViaCache: 'none' }).catch(() => {});
+      navigator.serviceWorker.register('sw.js?v=11', { updateViaCache: 'none' }).catch(() => {});
     });
   }
 
