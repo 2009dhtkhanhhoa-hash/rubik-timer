@@ -402,6 +402,41 @@
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
   }
 
+  .settings-modal {
+    position: fixed; inset: 0; z-index: 650;
+    display: flex; align-items: center; justify-content: center;
+    padding: 18px; background: rgba(0,0,0,.58);
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    opacity: 0; visibility: hidden; pointer-events: none;
+    transition: opacity .22s ease, visibility .22s ease;
+  }
+  .settings-modal.open { opacity: 1; visibility: visible; pointer-events: auto; }
+  .settings-panel {
+    width: min(100%, 460px); max-height: min(82vh, 720px); overflow-y: auto;
+    padding: 18px; display: flex; flex-direction: column; gap: 14px;
+    border: 1px solid var(--glass-border); border-radius: 22px;
+    background: var(--glass-bg-strong); -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur); box-shadow: 0 18px 55px rgba(0,0,0,.35);
+    transform: translateY(10px) scale(.98); transition: transform .22s ease;
+  }
+  .settings-modal.open .settings-panel { transform: translateY(0) scale(1); }
+  .settings-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .settings-title { font-size:17px; font-weight:800; color:var(--text); }
+  .settings-subtitle { margin-top:3px; font-size:12px; color:var(--muted); }
+  .settings-section { display:flex; flex-direction:column; gap:13px; padding:14px; border:1px solid var(--glass-border); border-radius:16px; background:rgba(255,255,255,.045); }
+  .settings-section-title { font-size:12px; font-weight:800; letter-spacing:.08em; color:var(--accent); text-transform:uppercase; }
+  .settings-range { display:grid; grid-template-columns:105px minmax(0,1fr) 48px; align-items:center; gap:10px; }
+  .settings-range label { font-size:12px; font-weight:600; color:var(--muted); }
+  .settings-range input[type="range"] { width:100%; min-width:0; accent-color:var(--accent); touch-action:pan-y; }
+  .settings-option { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .settings-option strong { display:block; font-size:13px; color:var(--text); }
+  .settings-option small { display:block; margin-top:3px; font-size:11px; color:var(--muted); }
+  .settings-bg-button { width:100%; justify-content:center; }
+  @media (max-width:380px) {
+    .settings-panel { padding:14px; }
+    .settings-range { grid-template-columns:92px minmax(0,1fr) 44px; gap:7px; }
+  }
+
   .scramble-card { padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; }
   .scramble-card > .btn { align-self: flex-start; }
 
@@ -1148,35 +1183,61 @@
     <h1>⏱️ Rubik Timer</h1>
     <div class="topbar-right">
       <span class="badge" id="countBadge">0 lần</span>
-      <button class="icon-btn" id="bgPickerBtn" title="Chọn ảnh nền của bạn" aria-label="Chọn ảnh nền của bạn">🖼️</button>
-      <button class="icon-btn" id="snowToggle" title="Bật/tắt tuyết rơi" aria-label="Bật/tắt tuyết rơi">❄️</button>
-      <button class="theme-toggle" id="themeToggle" title="Chuyển sáng/tối" aria-label="Chuyển chế độ sáng tối">
-        <span class="theme-thumb" id="themeThumb">🌙</span>
-      </button>
+      <button class="icon-btn" id="settingsOpen" title="Cài đặt giao diện" aria-label="Mở cài đặt">⚙️</button>
     </div>
   </header>
 
   <input type="file" id="bgFileInput" accept="image/*" hidden />
 
-  <section class="glass glass-slider-card">
-    <div class="label">💧 Độ trong suốt</div>
-    <input type="range" id="glassSlider" min="0" max="100" step="1" value="60" aria-label="Độ trong suốt kính" />
-    <span class="glass-val" id="glassVal">60%</span>
-  </section>
+  <div class="settings-modal" id="settingsModal" aria-hidden="true">
+    <div class="settings-panel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="settings-head">
+        <div>
+          <div class="settings-title" id="settingsTitle">⚙️ Cài đặt giao diện</div>
+          <div class="settings-subtitle">Tùy chỉnh giao diện Rubik Timer</div>
+        </div>
+        <button class="icon-btn" id="settingsClose" aria-label="Đóng cài đặt">✕</button>
+      </div>
 
-  <section class="glass background-controls" aria-label="Điều chỉnh ảnh nền">
-    <div class="label">🎨 Điều chỉnh nền</div>
-    <div class="background-control">
-      <label for="backgroundBrightness">Độ sáng</label>
-      <input type="range" id="backgroundBrightness" min="50" max="150" step="1" value="100" aria-label="Độ sáng nền" />
-      <span class="glass-val" id="backgroundBrightnessVal">100%</span>
+      <section class="settings-section">
+        <div class="settings-section-title">🎨 Hiển thị</div>
+        <div class="settings-range">
+          <label for="backgroundBrightness">Độ sáng nền</label>
+          <input type="range" id="backgroundBrightness" min="50" max="150" step="1" value="100" aria-label="Độ sáng nền" />
+          <span class="glass-val" id="backgroundBrightnessVal">100%</span>
+        </div>
+        <div class="settings-range">
+          <label for="backgroundSaturation">Độ bão hòa</label>
+          <input type="range" id="backgroundSaturation" min="0" max="200" step="1" value="100" aria-label="Độ bão hòa màu nền" />
+          <span class="glass-val" id="backgroundSaturationVal">100%</span>
+        </div>
+        <div class="settings-range">
+          <label for="glassSlider">Độ trong suốt</label>
+          <input type="range" id="glassSlider" min="0" max="100" step="1" value="60" aria-label="Độ trong suốt kính" />
+          <span class="glass-val" id="glassVal">60%</span>
+        </div>
+      </section>
+
+      <section class="settings-section">
+        <div class="settings-section-title">🌗 Giao diện & hiệu ứng</div>
+        <div class="settings-option">
+          <div><strong>Chế độ sáng / tối</strong><small>Thay đổi tông màu toàn trang</small></div>
+          <button class="theme-toggle" id="themeToggle" title="Chuyển sáng/tối" aria-label="Chuyển chế độ sáng tối">
+            <span class="theme-thumb" id="themeThumb">🌙</span>
+          </button>
+        </div>
+        <div class="settings-option">
+          <div><strong>Tuyết rơi</strong><small>Bật hoặc tắt hiệu ứng tuyết</small></div>
+          <button class="icon-btn" id="snowToggle" title="Bật/tắt tuyết rơi" aria-label="Bật/tắt tuyết rơi">❄️</button>
+        </div>
+      </section>
+
+      <section class="settings-section">
+        <div class="settings-section-title">🖼️ Hình nền</div>
+        <button class="btn ghost settings-bg-button" id="bgPickerBtn">Chọn ảnh nền từ thiết bị</button>
+      </section>
     </div>
-    <div class="background-control">
-      <label for="backgroundSaturation">Độ bão hòa</label>
-      <input type="range" id="backgroundSaturation" min="0" max="200" step="1" value="100" aria-label="Độ bão hòa màu nền" />
-      <span class="glass-val" id="backgroundSaturationVal">100%</span>
-    </div>
-  </section>
+  </div>
 
   <section class="glass scramble-card">
     <div class="label">Scramble</div>
@@ -1310,6 +1371,23 @@
   const htmlEl = document.documentElement;
   const themeToggle = $('themeToggle');
   const themeThumb = $('themeThumb');
+  const settingsModal = $('settingsModal');
+  function openSettings() {
+    settingsModal.classList.add('open');
+    settingsModal.setAttribute('aria-hidden', 'false');
+  }
+  function closeSettings() {
+    settingsModal.classList.remove('open');
+    settingsModal.setAttribute('aria-hidden', 'true');
+  }
+  $('settingsOpen').addEventListener('click', openSettings);
+  $('settingsClose').addEventListener('click', closeSettings);
+  settingsModal.addEventListener('click', (e) => {
+    if (e.target === settingsModal) closeSettings();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && settingsModal.classList.contains('open')) closeSettings();
+  });
 
   /* ══════ ĐỘ TRONG SUỐT KÍNH ══════ */
   function applyGlass(v) {
@@ -2968,7 +3046,7 @@
   /* ══════ PWA / ONLINE STATUS ══════ */
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('sw.js?v=8', { updateViaCache: 'none' }).catch(() => {});
+      navigator.serviceWorker.register('sw.js?v=9', { updateViaCache: 'none' }).catch(() => {});
     });
   }
 
