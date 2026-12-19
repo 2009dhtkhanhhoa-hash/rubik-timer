@@ -1,4 +1,3 @@
-<!DOCTYPE html>
 <html lang="vi" data-theme="dark">
 <head>
 <meta charset="UTF-8" />
@@ -356,6 +355,55 @@
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35), 0 0 12px rgba(180, 200, 255, 0.5);
   }
   #glassSlider::-moz-range-thumb {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 1px solid var(--glass-border);
+    background: linear-gradient(145deg, #ffffff, #c8d4ff);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  }
+
+  .background-controls {
+    padding: 14px 18px;
+    display: grid;
+    gap: 12px;
+  }
+  .background-control {
+    display: grid;
+    grid-template-columns: minmax(110px, auto) 1fr 44px;
+    align-items: center;
+    gap: 12px;
+  }
+  .background-control label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .background-control .glass-val { min-width: 44px; }
+  #backgroundBrightness, #backgroundSaturation {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    min-width: 0;
+    height: 6px;
+    border-radius: 999px;
+    outline: none;
+    background: rgba(255, 255, 255, 0.3);
+    cursor: pointer;
+    touch-action: pan-y;
+  }
+  #backgroundBrightness::-webkit-slider-thumb,
+  #backgroundSaturation::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: linear-gradient(145deg, #ffffff, #c8d4ff);
+    border: 1px solid var(--glass-border);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35), 0 0 12px rgba(180, 200, 255, 0.5);
+  }
+  #backgroundBrightness::-moz-range-thumb,
+  #backgroundSaturation::-moz-range-thumb {
     width: 24px;
     height: 24px;
     border-radius: 50%;
@@ -1033,6 +1081,20 @@
     <span class="glass-val" id="glassVal">60%</span>
   </section>
 
+  <section class="glass background-controls" aria-label="Điều chỉnh ảnh nền">
+    <div class="label">🎨 Điều chỉnh nền</div>
+    <div class="background-control">
+      <label for="backgroundBrightness">Độ sáng</label>
+      <input type="range" id="backgroundBrightness" min="50" max="150" step="1" value="100" aria-label="Độ sáng nền" />
+      <span class="glass-val" id="backgroundBrightnessVal">100%</span>
+    </div>
+    <div class="background-control">
+      <label for="backgroundSaturation">Độ bão hòa</label>
+      <input type="range" id="backgroundSaturation" min="0" max="200" step="1" value="100" aria-label="Độ bão hòa màu nền" />
+      <span class="glass-val" id="backgroundSaturationVal">100%</span>
+    </div>
+  </section>
+
   <!-- SCRAMBLE -->
   <section class="glass scramble-card">
     <div class="label">Scramble</div>
@@ -1197,6 +1259,36 @@
     prefs.set('glass', Number(e.target.value));
   });
 
+  function applyBackgroundAdjustments(brightness, saturation) {
+    const b = Number.parseFloat(brightness);
+    const s = Number.parseFloat(saturation);
+    const safeBrightness = Math.max(50, Math.min(150, Number.isFinite(b) ? b : 100));
+    const safeSaturation = Math.max(0, Math.min(200, Number.isFinite(s) ? s : 100));
+    htmlEl.style.setProperty('--photo-filter', `brightness(${safeBrightness}%) saturate(${safeSaturation}%)`);
+    $('backgroundBrightness').value = safeBrightness;
+    $('backgroundBrightnessVal').textContent = `${safeBrightness}%`;
+    $('backgroundSaturation').value = safeSaturation;
+    $('backgroundSaturationVal').textContent = `${safeSaturation}%`;
+    return { brightness: safeBrightness, saturation: safeSaturation };
+  }
+
+  const savedBackgroundAdjustments = applyBackgroundAdjustments(
+    store.get('rubik-bg-brightness', 100),
+    store.get('rubik-bg-saturation', 100)
+  );
+
+  $('backgroundBrightness').addEventListener('input', (e) => {
+    const adjustments = applyBackgroundAdjustments(e.target.value, $('backgroundSaturation').value);
+    store.set('rubik-bg-brightness', String(adjustments.brightness));
+    prefs.set('backgroundBrightness', adjustments.brightness);
+  });
+
+  $('backgroundSaturation').addEventListener('input', (e) => {
+    const adjustments = applyBackgroundAdjustments($('backgroundBrightness').value, e.target.value);
+    store.set('rubik-bg-saturation', String(adjustments.saturation));
+    prefs.set('backgroundSaturation', adjustments.saturation);
+  });
+
   /* ══════ ẢNH NỀN CỦA BẠN ══════ */
   const bgFileInput = $('bgFileInput');
 
@@ -1274,7 +1366,7 @@
     }
   };
 
-  // Cài đặt (độ trong suốt, sáng/tối, tuyết) cũng lưu phía server, riêng cho từng người xem
+  // Cài đặt giao diện cũng lưu phía server, riêng cho từng người xem
   const prefs = {
     data: {}, loaded: false, timer: null, busy: false, _ref: null,
     async ref() {
@@ -1402,6 +1494,14 @@
       const p = await prefs.load();
       if (p) {
         if (p.glass != null) { store.set('rubik-glass', String(p.glass)); applyGlass(p.glass); }
+        if (p.backgroundBrightness != null || p.backgroundSaturation != null) {
+          const adjustments = applyBackgroundAdjustments(
+            p.backgroundBrightness ?? savedBackgroundAdjustments.brightness,
+            p.backgroundSaturation ?? savedBackgroundAdjustments.saturation
+          );
+          store.set('rubik-bg-brightness', String(adjustments.brightness));
+          store.set('rubik-bg-saturation', String(adjustments.saturation));
+        }
         if (p.theme === 'light' || p.theme === 'dark') applyTheme(p.theme);
         if (typeof p.snow === 'boolean') { snowEnabled = p.snow; applySnow(); }
       }
