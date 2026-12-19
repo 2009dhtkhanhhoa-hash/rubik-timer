@@ -88,9 +88,11 @@
     background-position: center 38%;
     background-repeat: no-repeat;
     filter: var(--photo-filter);
-    transform: translate3d(var(--motion-x, 0px), var(--motion-y, 0px), 0) scale(1.09);
-    transition: filter 0.4s ease, transform 0.12s ease-out;
+    transform: translate3d(var(--motion-x, 0px), var(--motion-y, 0px), 0) scale(1.13);
+    transition: filter 0.4s ease;
     will-change: transform;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
   }
 
   .photo-bg::after {
@@ -463,13 +465,7 @@
   .settings-option small { display:block; margin-top:3px; font-size:11px; color:var(--muted); }
   .motion-setting { padding-top:10px; border-top:1px solid var(--glass-border); }
   #motionToggle[aria-pressed="true"] { background:rgba(90,150,255,.28); border-color:var(--accent); }
-  .photo-bg.motion-shake { animation: spaceShake .42s ease-out; }
-  @keyframes spaceShake {
-    0% { filter:var(--photo-filter); }
-    25% { transform:translate3d(calc(var(--motion-x, 0px) + 9px), calc(var(--motion-y, 0px) - 5px), 0) scale(1.11) rotate(.35deg); }
-    55% { transform:translate3d(calc(var(--motion-x, 0px) - 8px), calc(var(--motion-y, 0px) + 5px), 0) scale(1.11) rotate(-.3deg); }
-    100% { transform:translate3d(var(--motion-x, 0px), var(--motion-y, 0px), 0) scale(1.09) rotate(0); }
-  }
+  /* Shake impulse is blended into the same animation frame loop for smooth motion. */
 
   .settings-bg-button { width:100%; justify-content:center; }
   @media (max-width:380px) {
@@ -1615,36 +1611,82 @@
     prefs.set('backgroundSaturation', adjustments.saturation);
   });
 
-  /* ══════ CHUYỂN ĐỘNG ẢNH NỀN THEO CẢM BIẾN ĐIỆN THOẠI ══════ */
+  /* ══════ CHUYỂN ĐỘNG KHÔNG GIAN MƯỢT THEO CẢM BIẾN ══════ */
   const motionToggle = $('motionToggle');
   const motionStatus = $('motionStatus');
   const photoBg = $('photoBg');
   let motionEnabled = false;
   let lastShakeAt = 0;
-  let orientationGranted = false;
-  let motionGranted = false;
+  let motionFrame = 0;
+  let motionLastFrame = 0;
+  let targetX = 0, targetY = 0;
+  let currentX = 0, currentY = 0;
+  let shakeAt = 0, shakeStrength = 0;
+
+  const clampMotion = (value, limit) => Math.max(-limit, Math.min(limit, value));
 
   function handleDeviceOrientation(event) {
     if (!motionEnabled || event.gamma == null || event.beta == null) return;
-    const maxOffset = 24;
-    const x = Math.max(-maxOffset, Math.min(maxOffset, event.gamma * 0.55));
-    const y = Math.max(-maxOffset, Math.min(maxOffset, (event.beta - 35) * 0.38));
-    photoBg.style.setProperty('--motion-x', x.toFixed(1) + 'px');
-    photoBg.style.setProperty('--motion-y', y.toFixed(1) + 'px');
+    // A small dead zone prevents sensor noise when the phone is resting.
+    const gamma = Math.abs(event.gamma) < 1.2 ? 0 : event.gamma;
+    const beta = Math.abs(event.beta - 35) < 1.5 ? 35 : event.beta;
+    targetX = clampMotion(gamma * 0.48, 30);
+    targetY = clampMotion((beta - 35) * 0.34, 22);
+    if (!motionFrame) {
+      motionLastFrame = performance.now();
+      motionFrame = requestAnimationFrame(renderPhoneMotion);
+    }
+  }
+
+  function renderPhoneMotion(now) {
+    if (!motionEnabled) { motionFrame = 0; return; }
+    const dt = Math.min(48, Math.max(1, now - (motionLastFrame || now)));
+    motionLastFrame = now;
+    // Time-based exponential easing gives a soft, stable, 60/120Hz-independent glide.
+    const ease = 1 - Math.exp(-dt / 145);
+    currentX += (targetX - currentX) * ease;
+    currentY += (targetY - currentY) * ease;
+
+    let impulseX = 0, impulseY = 0;
+    if (shakeAt) {
+      const elapsed = now - shakeAt;
+      const decay = Math.exp(-elapsed / 390);
+      if (decay > 0.015) {
+        const wave = Math.sin(elapsed / 62) * decay * shakeStrength;
+        impulseX = wave * 0.42;
+        impulseY = Math.cos(elapsed / 75) * decay * shakeStrength * 0.25;
+      } else {
+        shakeAt = 0;
+      }
+    }
+    photoBg.style.setProperty('--motion-x', (currentX + impulseX).toFixed(2) + 'px');
+    photoBg.style.setProperty('--motion-y', (currentY + impulseY).toFixed(2) + 'px');
+
+    if (Math.abs(targetX-currentX) > 0.025 || Math.abs(targetY-currentY) > 0.025 || shakeAt) {
+      motionFrame = requestAnimationFrame(renderPhoneMotion);
+    } else {
+      motionFrame = 0;
+      motionLastFrame = 0;
+    }
   }
 
   function handleDeviceMotion(event) {
     if (!motionEnabled) return;
-    const acc = event.accelerationIncludingGravity;
-    if (!acc) return;
-    const magnitude = Math.hypot(acc.x || 0, acc.y || 0, acc.z || 0);
+    const acc = event.acceleration;
+    const gravityAcc = event.accelerationIncludingGravity;
+    const magnitude = acc
+      ? Math.hypot(acc.x || 0, acc.y || 0, acc.z || 0)
+      : (gravityAcc ? Math.hypot(gravityAcc.x || 0, gravityAcc.y || 0, gravityAcc.z || 0) : 0);
+    const threshold = acc ? 11 : 23;
     const now = Date.now();
-    if (magnitude > 23 && now - lastShakeAt > 500) {
+    if (magnitude > threshold && now - lastShakeAt > 650) {
       lastShakeAt = now;
-      photoBg.classList.remove('motion-shake');
-      void photoBg.offsetWidth;
-      photoBg.classList.add('motion-shake');
-      setTimeout(() => photoBg.classList.remove('motion-shake'), 460);
+      shakeAt = performance.now();
+      shakeStrength = Math.min(13, 5 + (magnitude - threshold) * 0.35);
+      if (!motionFrame) {
+        motionLastFrame = performance.now();
+        motionFrame = requestAnimationFrame(renderPhoneMotion);
+      }
     }
   }
 
@@ -1654,7 +1696,6 @@
         motionStatus.textContent = 'Thiết bị hoặc trình duyệt không hỗ trợ cảm biến chuyển động';
         return;
       }
-      // Request both sensor permissions immediately inside the tap gesture on iOS.
       const permissionRequests = [];
       if (typeof DeviceOrientationEvent !== 'undefined' &&
           typeof DeviceOrientationEvent.requestPermission === 'function') {
@@ -1674,7 +1715,7 @@
       store.set('rubik-phone-motion', '1');
       motionToggle.setAttribute('aria-pressed', 'true');
       motionToggle.textContent = '🌌';
-      motionStatus.textContent = 'Đang bật · Nghiêng và lắc điện thoại để di chuyển ảnh';
+      motionStatus.textContent = 'Đang bật · Nghiêng nhẹ để ảnh trôi mượt như không gian';
     } catch (error) {
       motionEnabled = false;
       motionToggle.setAttribute('aria-pressed', 'false');
@@ -1687,9 +1728,13 @@
     motionEnabled = false;
     window.removeEventListener('deviceorientation', handleDeviceOrientation, true);
     window.removeEventListener('devicemotion', handleDeviceMotion, true);
+    if (motionFrame) cancelAnimationFrame(motionFrame);
+    motionFrame = 0;
+    motionLastFrame = 0;
+    targetX = targetY = currentX = currentY = 0;
+    shakeAt = 0;
     photoBg.style.setProperty('--motion-x', '0px');
     photoBg.style.setProperty('--motion-y', '0px');
-    photoBg.classList.remove('motion-shake');
     store.set('rubik-phone-motion', '0');
     motionToggle.setAttribute('aria-pressed', 'false');
     motionToggle.textContent = '📱';
@@ -3413,7 +3458,7 @@
   /* ══════ PWA / ONLINE STATUS ══════ */
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('sw.js?v=14', { updateViaCache: 'none' }).catch(() => {});
+      navigator.serviceWorker.register('sw.js?v=15', { updateViaCache: 'none' }).catch(() => {});
     });
   }
 
