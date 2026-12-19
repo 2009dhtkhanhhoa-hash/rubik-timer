@@ -88,8 +88,9 @@
     background-position: center 38%;
     background-repeat: no-repeat;
     filter: var(--photo-filter);
-    transform: scale(1.01);
-    transition: filter 0.4s ease;
+    transform: translate3d(var(--motion-x, 0px), var(--motion-y, 0px), 0) scale(1.09);
+    transition: filter 0.4s ease, transform 0.12s ease-out;
+    will-change: transform;
   }
 
   .photo-bg::after {
@@ -460,6 +461,16 @@
   .settings-option { display:flex; align-items:center; justify-content:space-between; gap:12px; }
   .settings-option strong { display:block; font-size:13px; color:var(--text); }
   .settings-option small { display:block; margin-top:3px; font-size:11px; color:var(--muted); }
+  .motion-setting { padding-top:10px; border-top:1px solid var(--glass-border); }
+  #motionToggle[aria-pressed="true"] { background:rgba(90,150,255,.28); border-color:var(--accent); }
+  .photo-bg.motion-shake { animation: spaceShake .42s ease-out; }
+  @keyframes spaceShake {
+    0% { filter:var(--photo-filter); }
+    25% { transform:translate3d(calc(var(--motion-x, 0px) + 9px), calc(var(--motion-y, 0px) - 5px), 0) scale(1.11) rotate(.35deg); }
+    55% { transform:translate3d(calc(var(--motion-x, 0px) - 8px), calc(var(--motion-y, 0px) + 5px), 0) scale(1.11) rotate(-.3deg); }
+    100% { transform:translate3d(var(--motion-x, 0px), var(--motion-y, 0px), 0) scale(1.09) rotate(0); }
+  }
+
   .settings-bg-button { width:100%; justify-content:center; }
   @media (max-width:380px) {
     .settings-panel { padding:14px; }
@@ -1344,6 +1355,10 @@
       <section class="settings-section">
         <div class="settings-section-title">🖼️ Hình nền</div>
         <button class="btn ghost settings-bg-button" id="bgPickerBtn">Chọn ảnh nền từ thiết bị</button>
+        <div class="settings-option motion-setting">
+          <div><strong>🌌 Chuyển động theo điện thoại</strong><small id="motionStatus">Nghiêng hoặc lắc iPhone để ảnh không gian chuyển động</small></div>
+          <button class="icon-btn" id="motionToggle" type="button" aria-label="Bật chuyển động theo điện thoại" aria-pressed="false">📱</button>
+        </div>
       </section>
     </div>
   </div>
@@ -1599,6 +1614,91 @@
     store.set('rubik-bg-saturation', String(adjustments.saturation));
     prefs.set('backgroundSaturation', adjustments.saturation);
   });
+
+  /* ══════ CHUYỂN ĐỘNG ẢNH NỀN THEO CẢM BIẾN ĐIỆN THOẠI ══════ */
+  const motionToggle = $('motionToggle');
+  const motionStatus = $('motionStatus');
+  const photoBg = $('photoBg');
+  let motionEnabled = false;
+  let lastShakeAt = 0;
+  let orientationGranted = false;
+  let motionGranted = false;
+
+  function handleDeviceOrientation(event) {
+    if (!motionEnabled || event.gamma == null || event.beta == null) return;
+    const maxOffset = 24;
+    const x = Math.max(-maxOffset, Math.min(maxOffset, event.gamma * 0.55));
+    const y = Math.max(-maxOffset, Math.min(maxOffset, (event.beta - 35) * 0.38));
+    photoBg.style.setProperty('--motion-x', x.toFixed(1) + 'px');
+    photoBg.style.setProperty('--motion-y', y.toFixed(1) + 'px');
+  }
+
+  function handleDeviceMotion(event) {
+    if (!motionEnabled) return;
+    const acc = event.accelerationIncludingGravity;
+    if (!acc) return;
+    const magnitude = Math.hypot(acc.x || 0, acc.y || 0, acc.z || 0);
+    const now = Date.now();
+    if (magnitude > 23 && now - lastShakeAt > 500) {
+      lastShakeAt = now;
+      photoBg.classList.remove('motion-shake');
+      void photoBg.offsetWidth;
+      photoBg.classList.add('motion-shake');
+      setTimeout(() => photoBg.classList.remove('motion-shake'), 460);
+    }
+  }
+
+  async function enablePhoneMotion() {
+    try {
+      if (typeof DeviceOrientationEvent === 'undefined' && typeof DeviceMotionEvent === 'undefined') {
+        motionStatus.textContent = 'Thiết bị hoặc trình duyệt không hỗ trợ cảm biến chuyển động';
+        return;
+      }
+      if (typeof DeviceOrientationEvent !== 'undefined' &&
+          typeof DeviceOrientationEvent.requestPermission === 'function') {
+        const permission = await DeviceOrientationEvent.requestPermission();
+        if (permission !== 'granted') throw new Error('orientation-denied');
+      }
+      if (typeof DeviceMotionEvent !== 'undefined' &&
+          typeof DeviceMotionEvent.requestPermission === 'function') {
+        const permission = await DeviceMotionEvent.requestPermission();
+        if (permission !== 'granted') throw new Error('motion-denied');
+      }
+      window.addEventListener('deviceorientation', handleDeviceOrientation, true);
+      window.addEventListener('devicemotion', handleDeviceMotion, true);
+      motionEnabled = true;
+      store.set('rubik-phone-motion', '1');
+      motionToggle.setAttribute('aria-pressed', 'true');
+      motionToggle.textContent = '🌌';
+      motionStatus.textContent = 'Đang bật · Nghiêng và lắc điện thoại để di chuyển ảnh';
+    } catch (error) {
+      motionEnabled = false;
+      motionToggle.setAttribute('aria-pressed', 'false');
+      motionToggle.textContent = '📱';
+      motionStatus.textContent = 'Chưa cấp quyền cảm biến. Hãy bật lại và chọn Cho phép.';
+    }
+  }
+
+  function disablePhoneMotion() {
+    motionEnabled = false;
+    window.removeEventListener('deviceorientation', handleDeviceOrientation, true);
+    window.removeEventListener('devicemotion', handleDeviceMotion, true);
+    photoBg.style.setProperty('--motion-x', '0px');
+    photoBg.style.setProperty('--motion-y', '0px');
+    photoBg.classList.remove('motion-shake');
+    store.set('rubik-phone-motion', '0');
+    motionToggle.setAttribute('aria-pressed', 'false');
+    motionToggle.textContent = '📱';
+    motionStatus.textContent = 'Đã tắt chuyển động theo điện thoại';
+  }
+
+  motionToggle.addEventListener('click', () => {
+    if (motionEnabled) disablePhoneMotion();
+    else enablePhoneMotion();
+  });
+  if (store.get('rubik-phone-motion') === '1') {
+    motionStatus.textContent = 'Chạm 📱 để cấp quyền và bật chuyển động';
+  }
 
   /* ══════ ẢNH NỀN ══════ */
   const bgFileInput = $('bgFileInput');
@@ -3309,7 +3409,7 @@
   /* ══════ PWA / ONLINE STATUS ══════ */
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('sw.js?v=13', { updateViaCache: 'none' }).catch(() => {});
+      navigator.serviceWorker.register('sw.js?v=14', { updateViaCache: 'none' }).catch(() => {});
     });
   }
 
