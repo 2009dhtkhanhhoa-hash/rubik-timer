@@ -21,7 +21,6 @@
     --red: #ff5c7c;
     --yellow: #fbbf24;
 
-    /* Liquid Glass trong suốt */
     --glass-bg: rgba(255, 255, 255, 0.08);
     --glass-bg-strong: rgba(255, 255, 255, 0.14);
     --glass-border: rgba(255, 255, 255, 0.34);
@@ -33,7 +32,6 @@
     --snow: rgba(255, 255, 255, 0.95);
     --snow-glow: rgba(200, 220, 255, 0.85);
 
-    /* Ảnh nền rõ, không bị tối đi */
     --photo-filter: none;
     --photo-overlay: linear-gradient(180deg, rgba(0, 0, 0, 0.06) 0%, rgba(0, 0, 0, 0.14) 100%);
 
@@ -80,7 +78,6 @@
     transition: color 0.45s ease;
   }
 
-  /* ══════ ẢNH NỀN CỦA BẠN ══════ */
   .photo-bg {
     position: fixed;
     inset: 0;
@@ -103,7 +100,6 @@
     transition: background 0.4s ease;
   }
 
-  /* ══════ TUYẾT RƠI ══════ */
   .snow-layer {
     position: fixed;
     inset: 0;
@@ -130,7 +126,6 @@
     100% { transform: translateY(112vh) translateX(50px) rotate(360deg); opacity: 0; }
   }
 
-  /* ══════ STOP LAYER ══════ */
   .stop-layer {
     position: fixed;
     inset: 0;
@@ -177,7 +172,6 @@
     50% { box-shadow: 0 4px 20px var(--glass-shadow), 0 0 0 12px rgba(124, 156, 255, 0); }
   }
 
-  /* ══════ LAYOUT & LIQUID GLASS ══════ */
   .app {
     max-width: 780px;
     margin: 0 auto;
@@ -204,7 +198,6 @@
     transition: background 0.45s ease, border-color 0.45s ease, box-shadow 0.45s ease;
   }
 
-  /* Vệt loé kính lỏng */
   .glass::after {
     content: '';
     position: absolute;
@@ -221,13 +214,11 @@
 
   .glass > * { position: relative; z-index: 1; }
 
-  /* Blur nhẹ cho nút nhỏ */
   .badge, .icon-btn, .theme-toggle, .btn, .inspect-btn {
     -webkit-backdrop-filter: var(--glass-blur);
     backdrop-filter: var(--glass-blur);
   }
 
-  /* ══════ TOPBAR ══════ */
   .topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 
   .topbar h1 {
@@ -319,7 +310,6 @@
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2), 0 0 16px rgba(255, 200, 40, 0.6);
   }
 
-  /* ══════ THANH TRƯỢT ĐỘ TRONG SUỐT ══════ */
   .glass-slider-card { padding: 12px 18px; display: flex; align-items: center; gap: 12px; }
   .glass-slider-card .label { white-space: nowrap; }
   .glass-val {
@@ -412,7 +402,6 @@
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
   }
 
-  /* ══════ SCRAMBLE ══════ */
   .scramble-card { padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; }
   .scramble-card > .btn { align-self: flex-start; }
 
@@ -439,7 +428,6 @@
   }
   [data-theme="light"] .scramble { text-shadow: 0 1px 4px rgba(255, 255, 255, 0.8); }
 
-  /* ══════ INSPECTION ══════ */
   .inspect-card {
     padding: 14px 18px;
     display: flex;
@@ -520,7 +508,6 @@
   }
   .inspect-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
-  /* ══════ TIMER ══════ */
   .timer-card {
     display: flex;
     flex-direction: column;
@@ -668,7 +655,6 @@
   [data-theme="light"] .hint { text-shadow: none; }
   .timer-card.ready .hint { color: var(--green); }
 
-  /* ══════ STATS ══════ */
   .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(108px, 1fr)); gap: 10px; }
 
   .stat {
@@ -704,7 +690,6 @@
   [data-theme="light"] .stat-value { text-shadow: none; }
   .stat-value.dnf { color: var(--red); }
 
-  /* ══════ HISTORY ══════ */
   .history-card { padding: 16px 18px; }
   .history-head {
     display: flex;
@@ -805,7 +790,6 @@
   [data-theme="light"] .row-del { color: rgba(0, 0, 0, 0.45); }
   .row-del:hover { color: var(--red); background: rgba(255, 92, 124, 0.14); }
 
-  /* ══════ FULL HISTORY OVERLAY (cũng xuyên thấu) ══════ */
   .history-page {
     position: fixed;
     inset: 0;
@@ -955,7 +939,6 @@
   }
   [data-theme="light"] .swipe-hint { text-shadow: none; }
 
-  /* ══════ BUTTONS ══════ */
   .btn {
     font-family: inherit;
     font-size: 13px;
@@ -994,7 +977,89 @@
 
   #offlineStatus { display: block; margin-top: 6px; font-weight: 600; transition: color 0.3s ease; }
 
-  /* ══════ RESPONSIVE ══════ */
+  /* ══════ 3D CUBE MODAL ══════ */
+  .cube-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(0, 0, 0, 0.55);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.25s ease, visibility 0.25s ease;
+  }
+  .cube-modal.open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  .cube-modal-content {
+    width: min(94vw, 520px);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: var(--glass-bg-strong);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--glass-border);
+    border-radius: 22px;
+    box-shadow:
+      0 12px 40px var(--glass-shadow),
+      inset 0 1.5px 1px var(--glass-highlight);
+    transform: scale(0.94);
+    transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .cube-modal.open .cube-modal-content { transform: scale(1); }
+
+  .cube-modal-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .cube-modal-head .label { flex: 1; margin: 0; }
+
+  .cube-viewport {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    border-radius: 16px;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 40%, rgba(255,255,255,0.06), transparent 70%);
+    touch-action: none;
+    cursor: grab;
+    position: relative;
+  }
+  .cube-viewport:active { cursor: grabbing; }
+  .cube-viewport canvas {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+  }
+
+  .cube-scramble {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    color: var(--accent);
+    text-align: center;
+    padding: 8px 10px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid var(--glass-border);
+    word-break: break-word;
+    line-height: 1.5;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  }
+  [data-theme="light"] .cube-scramble { text-shadow: none; }
+
   @media (max-width: 560px) {
     .row {
       grid-template-columns: 28px 1fr 28px;
@@ -1054,10 +1119,8 @@
 </head>
 <body>
 
-<!-- ẢNH NỀN CỦA BẠN -->
 <div class="photo-bg" id="photoBg" aria-hidden="true"></div>
 
-<!-- APP -->
 <div class="app">
 
   <header class="topbar">
@@ -1074,7 +1137,6 @@
 
   <input type="file" id="bgFileInput" accept="image/*" hidden />
 
-  <!-- ĐỘ TRONG SUỐT LIQUID GLASS -->
   <section class="glass glass-slider-card">
     <div class="label">💧 Độ trong suốt</div>
     <input type="range" id="glassSlider" min="0" max="100" step="1" value="60" aria-label="Độ trong suốt kính" />
@@ -1095,14 +1157,15 @@
     </div>
   </section>
 
-  <!-- SCRAMBLE -->
   <section class="glass scramble-card">
     <div class="label">Scramble</div>
     <div class="scramble" id="scramble">—</div>
-    <button class="btn ghost small" id="newScramble">🎲 Đổi scramble (S)</button>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-self:flex-start;">
+      <button class="btn ghost small" id="newScramble">🎲 Đổi scramble (S)</button>
+      <button class="btn accent small" id="preview3D">🧊 Xem 3D</button>
+    </div>
   </section>
 
-  <!-- INSPECTION -->
   <section class="glass inspect-card" id="inspectCard">
     <div class="inspect-top">
       <div class="label">👁️ Nhìn đề (Inspection)</div>
@@ -1117,7 +1180,6 @@
     </button>
   </section>
 
-  <!-- TIMER -->
   <section class="glass timer-card" id="timerCard">
     <div class="timer" id="timer">0.00</div>
     <div class="hold-progress" aria-hidden="true">
@@ -1127,7 +1189,6 @@
     <div class="hint" id="hint">Giữ phím Space 0,55 giây rồi thả ra để bắt đầu</div>
   </section>
 
-  <!-- STATS -->
   <section class="stats">
     <div class="stat"><span class="stat-label">Tốt nhất</span><span class="stat-value" id="statBest">—</span></div>
     <div class="stat"><span class="stat-label">Tệ nhất</span><span class="stat-value" id="statWorst">—</span></div>
@@ -1136,7 +1197,6 @@
     <div class="stat"><span class="stat-label">Ao12</span><span class="stat-value" id="statAo12">—</span></div>
   </section>
 
-  <!-- HISTORY CARD -->
   <section class="glass history-card">
     <div class="history-head">
       <h2>📋 Lịch sử</h2>
@@ -1151,7 +1211,6 @@
   </div>
 </div>
 
-<!-- FULL HISTORY PAGE -->
 <div class="history-page" id="historyPage" aria-hidden="true">
   <div class="history-page-inner">
 
@@ -1187,11 +1246,22 @@
   </div>
 </div>
 
-<!-- STOP LAYER -->
+<!-- 3D CUBE MODAL -->
+<div class="cube-modal" id="cubeModal" aria-hidden="true">
+  <div class="cube-modal-content">
+    <div class="cube-modal-head">
+      <div class="label">🧊 Mô phỏng 3D</div>
+      <button class="icon-btn" id="cubeReplay" title="Xem lại từ đầu" aria-label="Xem lại từ đầu">🔄</button>
+      <button class="icon-btn" id="cubeClose" title="Đóng" aria-label="Đóng">✕</button>
+    </div>
+    <div class="cube-viewport" id="cubeViewport"></div>
+    <div class="cube-scramble" id="cubeScramble">—</div>
+  </div>
+</div>
+
 <div class="stop-layer" id="stopLayer" aria-hidden="true"></div>
 <div class="stop-hint" id="stopHint" aria-hidden="true">Chạm bất kỳ đâu để dừng</div>
 
-<!-- SNOW LAYER -->
 <div class="snow-layer" id="snowLayer" aria-hidden="true"></div>
 
 <script>
@@ -1212,7 +1282,6 @@
   const themeThumb = $('themeThumb');
 
   /* ══════ ĐỘ TRONG SUỐT KÍNH ══════ */
-  // s = 0..100 (100 = trong suốt nhất). s = 60 ≈ giao diện mặc định ban đầu.
   function applyGlass(v) {
     let s = parseFloat(v);
     if (isNaN(s)) s = 60;
@@ -1289,14 +1358,13 @@
     prefs.set('backgroundSaturation', adjustments.saturation);
   });
 
-  /* ══════ ẢNH NỀN CỦA BẠN ══════ */
+  /* ══════ ẢNH NỀN ══════ */
   const bgFileInput = $('bgFileInput');
 
   function applyBgDataUrl(dataUrl) {
     htmlEl.style.setProperty('--bg-image', `url("${dataUrl}")`);
   }
 
-  // Lưu ảnh nền bằng IndexedDB (ổn định, dung lượng lớn hơn localStorage, giữ lại khi mở lại app)
   const bgDB = {
     open() {
       return new Promise((res, rej) => {
@@ -1328,10 +1396,8 @@
     }
   };
 
-  // Xin trình duyệt giữ dữ liệu, không tự xóa khi thiếu bộ nhớ
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch {}
 
-  // Lưu ảnh nền phía server của artifact (riêng tư cho từng người xem, giữ qua mọi lần mở lại)
   const claudeUse = (n) => {
     try { return (window.claude && window.claude.use) ? window.claude.use(n) : Promise.resolve(null); }
     catch { return Promise.resolve(null); }
@@ -1366,7 +1432,6 @@
     }
   };
 
-  // Cài đặt giao diện cũng lưu phía server, riêng cho từng người xem
   const prefs = {
     data: {}, loaded: false, timer: null, busy: false, _ref: null,
     async ref() {
@@ -1406,7 +1471,6 @@
     }
   };
 
-  // Lịch sử giải lưu phía server (chia thành các khối 200 lần, riêng tư cho từng người xem)
   const histCloud = {
     CH: 200, saved: [], ready: false, busy: false, again: false, timer: null, _col: null,
     async col() {
@@ -1489,7 +1553,6 @@
   })();
 
   (async () => {
-    // 0) Cài đặt đã lưu trên server
     try {
       const p = await prefs.load();
       if (p) {
@@ -1506,7 +1569,6 @@
         if (typeof p.snow === 'boolean') { snowEnabled = p.snow; applySnow(); }
       }
     } catch {}
-    // 1) Hiện nhanh từ bộ nhớ trình duyệt (nếu có)
     try {
       const saved = await bgDB.get('bg');
       if (saved) applyBgDataUrl(saved);
@@ -1515,7 +1577,6 @@
         if (legacy) applyBgDataUrl(legacy);
       }
     } catch {}
-    // 2) Ảnh lưu trên server là bản chính, ghi đè khi có
     try {
       const id = await cloudBg.load();
       if (id) applyBgDataUrl('/_blob/' + id);
@@ -1587,7 +1648,6 @@
     prefs.set('snow', snowEnabled);
   });
 
-  /* ══════ TUYẾT RƠI ══════ */
   function generateSnow() {
     for (let i = 0; i < 70; i++) {
       const f = document.createElement('div');
@@ -1712,7 +1772,6 @@
   const DNF_MS = 17000;
   const HOLD_MS = 550;
 
-  /* ══════ STATE TRANSITIONS ══════ */
   function setState(next) {
     state = next;
     timerCard.classList.toggle('holding', next === 'holding');
@@ -1792,7 +1851,6 @@
     }
   }
 
-  /* ══════ HOLD-TO-START (3s) ══════ */
   function resetHoldProgress() { holdProgressBar.style.width = '0%'; }
 
   function beginHold() {
@@ -1834,7 +1892,6 @@
     }
   }
 
-  /* ══════ TIMER ══════ */
   function startTimer() {
     cancelAnimationFrame(rafId);
     resetHoldProgress();
@@ -1873,7 +1930,6 @@
     newScramble();
   }
 
-  /* ══════ INSPECTION ══════ */
   function startInspection() {
     if (state !== 'idle') return;
     cancelAnimationFrame(rafId);
@@ -1923,7 +1979,6 @@
     setState('idle');
   }
 
-  /* ══════ SOLVES ══════ */
   function addSolve(ms, scramble, penalty) {
     history.unshift({
       id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
@@ -1940,7 +1995,6 @@
     scrambleEl.textContent = currentScramble;
   }
 
-  /* ══════ RENDER ══════ */
   function rowHtml(entry, label, full) {
     const eff = effectiveMs(entry);
     const isDNF = entry.penalty === 'DNF';
@@ -2085,7 +2139,6 @@
     document.body.style.overflow = '';
   }
 
-  /* ══════ HISTORY CLICK ══════ */
   function handleHistoryClick(e) {
     const row = e.target.closest('.row');
     if (!row) return;
@@ -2114,7 +2167,12 @@
 
   /* ══════ KEYBOARD ══════ */
   window.addEventListener('keydown', (e) => {
-    // Đang kéo thanh trượt bằng bàn phím thì không bắt phím
+    if (cubeModal.classList.contains('open')) {
+      if (e.key === 'Escape') { e.preventDefault(); closeCubePreview(); return; }
+      if (e.code === 'Space') e.preventDefault();
+      return;
+    }
+
     if (document.activeElement && document.activeElement.id === 'glassSlider') {
       if (e.code === 'Space') { e.preventDefault(); }
       else return;
@@ -2148,20 +2206,22 @@
   window.addEventListener('keyup', (e) => {
     if (e.code === 'Space' && !historyPageOpen) {
       e.preventDefault();
+      if (cubeModal.classList.contains('open')) return;
       if (state === 'holding') cancelHold();
       else if (state === 'ready') startTimer();
     }
   });
 
-  /* ══════ TIMER CARD POINTER ══════ */
   function pressDown() {
     if (historyPageOpen) return;
+    if (cubeModal.classList.contains('open')) return;
     if (state === 'idle' || state === 'inspecting') beginHold();
     else if (state === 'running') stopTimer();
   }
 
   function pressUp() {
     if (historyPageOpen) return;
+    if (cubeModal.classList.contains('open')) return;
     if (state === 'holding') cancelHold();
     else if (state === 'ready') startTimer();
   }
@@ -2176,7 +2236,6 @@
   window.addEventListener('mouseup', pressUp);
   timerCard.addEventListener('contextmenu', (e) => e.preventDefault());
 
-  /* ══════ STOP LAYER ══════ */
   function stopIfRunning(e) {
     if (state !== 'running') return;
     e.preventDefault();
@@ -2188,7 +2247,6 @@
     if (state === 'running') e.preventDefault();
   }, { passive: false });
 
-  /* ══════ BUTTONS ══════ */
   $('newScramble').addEventListener('click', () => {
     if (state === 'idle') newScramble();
   });
@@ -2203,7 +2261,6 @@
   openFullHistoryBtn.addEventListener('click', openHistoryPage);
   historyBackBtn.addEventListener('click', closeHistoryPage);
 
-  // Hộp xác nhận tự vẽ (confirm() của trình duyệt bị chặn trong khung xem artifact)
   function askConfirm(message, okText) {
     return new Promise((resolve) => {
       const light = htmlEl.getAttribute('data-theme') === 'light';
@@ -2387,6 +2444,484 @@
       suppressClick = false;
     }
   }, true);
+
+  /* ══════ 3D CUBE — VANILLA CANVAS 2D RENDERER (NO CDN, 100% OFFLINE) ══════ */
+  const cubeModal = $('cubeModal');
+  const cubeViewport = $('cubeViewport');
+  const cubeScrambleEl = $('cubeScramble');
+  const cubeCloseBtn = $('cubeClose');
+  const cubeReplayBtn = $('cubeReplay');
+  const preview3DBtn = $('preview3D');
+
+  let rubik3D = null;
+
+  function createRubik3D(container) {
+    const canvas = document.createElement('canvas');
+    canvas.style.width = '100%';
+    canvas.style.height = '100%';
+    canvas.style.display = 'block';
+    container.appendChild(canvas);
+    const ctx = canvas.getContext('2d');
+
+    let W = 320, H = 320, DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+    function resize() {
+      const w = container.clientWidth || 320;
+      const h = container.clientHeight || 320;
+      W = w; H = h;
+      DPR = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(w * DPR);
+      canvas.height = Math.round(h * DPR);
+    }
+
+    resize();
+    const ro = new ResizeObserver(() => resize());
+    ro.observe(container);
+
+    // ── 3D Matrix math ──
+    const I3 = [1,0,0, 0,1,0, 0,0,1];
+    function mulMat(A, B) {
+      return [
+        A[0]*B[0] + A[1]*B[3] + A[2]*B[6],
+        A[0]*B[1] + A[1]*B[4] + A[2]*B[7],
+        A[0]*B[2] + A[1]*B[5] + A[2]*B[8],
+
+        A[3]*B[0] + A[4]*B[3] + A[5]*B[6],
+        A[3]*B[1] + A[4]*B[4] + A[5]*B[7],
+        A[3]*B[2] + A[4]*B[5] + A[5]*B[8],
+
+        A[6]*B[0] + A[7]*B[3] + A[8]*B[6],
+        A[6]*B[1] + A[7]*B[4] + A[8]*B[7],
+        A[6]*B[2] + A[7]*B[5] + A[8]*B[8],
+      ];
+    }
+    function mulVec(M, v) {
+      return [
+        M[0]*v[0] + M[1]*v[1] + M[2]*v[2],
+        M[3]*v[0] + M[4]*v[1] + M[5]*v[2],
+        M[6]*v[0] + M[7]*v[1] + M[8]*v[2],
+      ];
+    }
+    function rotX(a) {
+      const c = Math.cos(a), s = Math.sin(a);
+      return [1,0,0, 0,c,-s, 0,s,c];
+    }
+    function rotY(a) {
+      const c = Math.cos(a), s = Math.sin(a);
+      return [c,0,s, 0,1,0, -s,0,c];
+    }
+    function rotZ(a) {
+      const c = Math.cos(a), s = Math.sin(a);
+      return [c,-s,0, s,c,0, 0,0,1];
+    }
+    function rotByAxis(axisIdx, a) {
+      if (axisIdx === 0) return rotX(a);
+      if (axisIdx === 1) return rotY(a);
+      return rotZ(a);
+    }
+
+    // ── Cube faces local geometry ──
+    const h = 0.47;
+    const FACE_DEFS = [
+      { n: [ 1, 0, 0], v: [[ h,-h,-h],[ h, h,-h],[ h, h, h],[ h,-h, h]] }, // +X
+      { n: [-1, 0, 0], v: [[-h,-h, h],[-h, h, h],[-h, h,-h],[-h,-h,-h]] }, // -X
+      { n: [ 0, 1, 0], v: [[-h, h, h],[ h, h, h],[ h, h,-h],[-h, h,-h]] }, // +Y
+      { n: [ 0,-1, 0], v: [[-h,-h,-h],[ h,-h,-h],[ h,-h, h],[-h,-h, h]] }, // -Y
+      { n: [ 0, 0, 1], v: [[-h,-h, h],[ h,-h, h],[ h, h, h],[-h, h, h]] }, // +Z
+      { n: [ 0, 0,-1], v: [[ h,-h,-h],[-h,-h,-h],[-h, h,-h],[ h, h,-h]] }, // -Z
+    ];
+
+    // Màu chuẩn WCA
+    const COL_U = '#f5f5f5'; // Trắng
+    const COL_D = '#ffd500'; // Vàng
+    const COL_F = '#00a651'; // Xanh lá
+    const COL_B = '#0051ba'; // Xanh dương
+    const COL_R = '#c41e3a'; // Đỏ
+    const COL_L = '#ff8c00'; // Cam
+    const INNER = '#18181c';
+
+    let cubies = [];
+    let anim = null;
+    let running = true;
+    let rafHandle = null;
+    let cancelled = false;
+
+    let yaw = -0.62;
+    let pitch = 0.46;
+    let zoom = 1.0;
+
+    function initCube() {
+      cubies = [];
+      for (let x = -1; x <= 1; x++) {
+        for (let y = -1; y <= 1; y++) {
+          for (let z = -1; z <= 1; z++) {
+            if (x === 0 && y === 0 && z === 0) continue;
+            cubies.push({
+              pos: [x, y, z],
+              rot: I3.slice(),
+              stickers: [
+                x ===  1 ? COL_R : INNER, // +X
+                x === -1 ? COL_L : INNER, // -X
+                y ===  1 ? COL_U : INNER, // +Y
+                y === -1 ? COL_D : INNER, // -Y
+                z ===  1 ? COL_F : INNER, // +Z
+                z === -1 ? COL_B : INNER, // -Z
+              ]
+            });
+          }
+        }
+      }
+    }
+    initCube();
+
+    function parseMove(move) {
+      const base = move[0].toUpperCase();
+      const cfg = {
+        R: { axis: 0, sign:  1, angle: -Math.PI / 2 },
+        L: { axis: 0, sign: -1, angle:  Math.PI / 2 },
+        U: { axis: 1, sign:  1, angle: -Math.PI / 2 },
+        D: { axis: 1, sign: -1, angle:  Math.PI / 2 },
+        F: { axis: 2, sign:  1, angle: -Math.PI / 2 },
+        B: { axis: 2, sign: -1, angle:  Math.PI / 2 },
+      }[base];
+      if (!cfg) return null;
+      let angle = cfg.angle;
+      if (move.includes("'")) angle = -angle;
+      if (move.includes('2')) angle *= 2;
+      return { axis: cfg.axis, sign: cfg.sign, angle };
+    }
+
+    function commitLayer(axis, angle, sign) {
+      const R = rotByAxis(axis, angle);
+      cubies.forEach(c => {
+        if (Math.round(c.pos[axis]) === sign) {
+          c.pos = mulVec(R, c.pos).map(v => Math.round(v));
+          c.rot = mulMat(R, c.rot).map(v => Math.round(v));
+        }
+      });
+    }
+
+    function project(vView, focal, cx, cy, camDist) {
+      const depth = camDist - vView[2];
+      const safeDepth = Math.max(0.1, depth);
+      return [
+        cx + (vView[0] * focal) / safeDepth,
+        cy - (vView[1] * focal) / safeDepth
+      ];
+    }
+
+    function hexToRgb(hex) {
+      const n = parseInt(hex.slice(1), 16);
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    }
+
+    function shadeHex(hex, mult) {
+      const [r, g, b] = hexToRgb(hex);
+      const rr = Math.min(255, Math.max(0, Math.round(r * mult)));
+      const gg = Math.min(255, Math.max(0, Math.round(g * mult)));
+      const bb = Math.min(255, Math.max(0, Math.round(b * mult)));
+      return `rgb(${rr},${gg},${bb})`;
+    }
+
+    function render(now) {
+      if (!running) return;
+
+      let layerMat = null;
+      let animAxis = -1, animSign = 0;
+
+      if (anim) {
+        const t = Math.min((now - anim.startTime) / anim.duration, 1);
+        const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+        const curAngle = anim.startAngle + (anim.targetAngle - anim.startAngle) * eased;
+        layerMat = rotByAxis(anim.axis, curAngle);
+        animAxis = anim.axis;
+        animSign = anim.sign;
+
+        if (t >= 1) {
+          commitLayer(anim.axis, anim.targetAngle, anim.sign);
+          const done = anim.resolve;
+          anim = null;
+          layerMat = null;
+          animAxis = -1;
+          if (done) done();
+        }
+      }
+
+      if (!W || !H) {
+        rafHandle = requestAnimationFrame(render);
+        return;
+      }
+
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+
+      const V = mulMat(rotX(pitch), rotY(yaw));
+      const camDist = 7.4;
+      const focal = Math.min(W, H) * 1.38 * zoom;
+      const cx = W / 2;
+      const cy = H / 2;
+
+      const faces = [];
+      const light = [0.38, 0.68, 0.62];
+      const lLen = Math.hypot(light[0], light[1], light[2]);
+      light[0] /= lLen; light[1] /= lLen; light[2] /= lLen;
+
+      for (let i = 0; i < cubies.length; i++) {
+        const c = cubies[i];
+        const aff = layerMat && Math.round(c.pos[animAxis]) === animSign;
+        const effPos = aff ? mulVec(layerMat, c.pos) : c.pos;
+        const effRot = aff ? mulMat(layerMat, c.rot) : c.rot;
+
+        for (let f = 0; f < 6; f++) {
+          const def = FACE_DEFS[f];
+          const nWorld = mulVec(effRot, def.n);
+          const nView = mulVec(V, nWorld);
+
+          if (nView[2] <= -0.02) continue;
+
+          const vViews = [];
+          let sumZ = 0;
+          for (let k = 0; k < 4; k++) {
+            const vl = def.v[k];
+            const vWorld = [
+              effPos[0] + effRot[0]*vl[0] + effRot[1]*vl[1] + effRot[2]*vl[2],
+              effPos[1] + effRot[3]*vl[0] + effRot[4]*vl[1] + effRot[5]*vl[2],
+              effPos[2] + effRot[6]*vl[0] + effRot[7]*vl[1] + effRot[8]*vl[2],
+            ];
+            const vv = mulVec(V, vWorld);
+            vViews.push(vv);
+            sumZ += vv[2];
+          }
+
+          const pts = vViews.map(vv => project(vv, focal, cx, cy, camDist));
+          const avgZ = sumZ / 4;
+          const lum = Math.max(0, nView[0]*light[0] + nView[1]*light[1] + nView[2]*light[2]);
+          const shade = 0.64 + 0.36 * lum;
+
+          faces.push({
+            pts,
+            avgZ,
+            color: c.stickers[f],
+            shade
+          });
+        }
+      }
+
+      // Sắp xếp xa -> gần
+      faces.sort((a, b) => a.avgZ - b.avgZ);
+
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = Math.max(1, Math.min(W, H) * 0.0045);
+
+      for (let i = 0; i < faces.length; i++) {
+        const face = faces[i];
+        const pts = face.pts;
+
+        // Vẽ viền nhựa đen
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        ctx.lineTo(pts[1][0], pts[1][1]);
+        ctx.lineTo(pts[2][0], pts[2][1]);
+        ctx.lineTo(pts[3][0], pts[3][1]);
+        ctx.closePath();
+        ctx.fillStyle = '#0f0f13';
+        ctx.fill();
+        ctx.strokeStyle = '#07070a';
+        ctx.stroke();
+
+        // Vẽ sticker màu (thu nhỏ vào giữa)
+        if (face.color !== INNER) {
+          const mx = (pts[0][0] + pts[1][0] + pts[2][0] + pts[3][0]) / 4;
+          const my = (pts[0][1] + pts[1][1] + pts[2][1] + pts[3][1]) / 4;
+          const k = 0.84;
+          ctx.beginPath();
+          ctx.moveTo(mx + (pts[0][0] - mx) * k, my + (pts[0][1] - my) * k);
+          ctx.lineTo(mx + (pts[1][0] - mx) * k, my + (pts[1][1] - my) * k);
+          ctx.lineTo(mx + (pts[2][0] - mx) * k, my + (pts[2][1] - my) * k);
+          ctx.lineTo(mx + (pts[3][0] - mx) * k, my + (pts[3][1] - my) * k);
+          ctx.closePath();
+          ctx.fillStyle = shadeHex(face.color, face.shade);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+          ctx.lineWidth = Math.max(0.6, Math.min(W, H) * 0.002);
+          ctx.stroke();
+          ctx.lineWidth = Math.max(1, Math.min(W, H) * 0.0045);
+        }
+      }
+
+      rafHandle = requestAnimationFrame(render);
+    }
+
+    // ── Drag xoay góc nhìn & pinch zoom ──
+    let dragging = false;
+    let lastX = 0, lastY = 0;
+    let pointers = new Map();
+    let pinchDist0 = 0;
+    let pinchZoom0 = 1;
+
+    canvas.addEventListener('pointerdown', (e) => {
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size === 1) {
+        dragging = true;
+        lastX = e.clientX;
+        lastY = e.clientY;
+      } else if (pointers.size === 2) {
+        dragging = false;
+        const arr = Array.from(pointers.values());
+        pinchDist0 = Math.hypot(arr[0].x - arr[1].x, arr[0].y - arr[1].y);
+        pinchZoom0 = zoom;
+      }
+      try { canvas.setPointerCapture(e.pointerId); } catch {}
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!pointers.has(e.pointerId)) return;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (pointers.size === 2) {
+        const arr = Array.from(pointers.values());
+        const d = Math.hypot(arr[0].x - arr[1].x, arr[0].y - arr[1].y);
+        if (pinchDist0 > 0) {
+          zoom = Math.max(0.6, Math.min(1.9, pinchZoom0 * (d / pinchDist0)));
+        }
+        return;
+      }
+
+      if (dragging) {
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        yaw -= dx * 0.012;
+        pitch += dy * 0.012;
+        pitch = Math.max(-1.45, Math.min(1.45, pitch));
+      }
+    });
+
+    function endPointer(e) {
+      pointers.delete(e.pointerId);
+      if (pointers.size === 0) dragging = false;
+      if (pointers.size < 2) pinchDist0 = 0;
+    }
+    canvas.addEventListener('pointerup', endPointer);
+    canvas.addEventListener('pointercancel', endPointer);
+
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      zoom = Math.max(0.6, Math.min(1.9, zoom * (e.deltaY > 0 ? 0.92 : 1.08)));
+    }, { passive: false });
+
+    rafHandle = requestAnimationFrame(render);
+
+    function runMove(parsed, duration = 220) {
+      return new Promise(resolve => {
+        if (cancelled) return resolve();
+        anim = {
+          axis: parsed.axis,
+          sign: parsed.sign,
+          startAngle: 0,
+          targetAngle: parsed.angle,
+          startTime: performance.now(),
+          duration,
+          resolve
+        };
+      });
+    }
+
+    return {
+      start() {
+        running = true;
+        cancelled = false;
+        resize();
+        if (!rafHandle) rafHandle = requestAnimationFrame(render);
+      },
+      stop() {
+        running = false;
+        if (rafHandle) cancelAnimationFrame(rafHandle);
+        rafHandle = null;
+      },
+      reset() {
+        cancelled = false;
+        anim = null;
+        initCube();
+        yaw = -0.62;
+        pitch = 0.46;
+        zoom = 1.0;
+      },
+      async showScramble(scramble, opts = {}) {
+        cancelled = false;
+        if (opts.resetFirst !== false) {
+          anim = null;
+          initCube();
+        }
+        const duration = opts.duration || 220;
+        const moves = scramble.trim().split(/\s+/).filter(Boolean);
+        for (const m of moves) {
+          if (cancelled) break;
+          const parsed = parseMove(m);
+          if (!parsed) continue;
+          await runMove(parsed, duration);
+          // nghỉ rất ngắn giữa các bước để mắt theo kịp
+          await new Promise(r => setTimeout(r, 40));
+        }
+      },
+      cancel() {
+        cancelled = true;
+        if (anim) {
+          const res = anim.resolve;
+          anim = null;
+          if (res) res();
+        }
+      },
+      dispose() {
+        running = false;
+        if (rafHandle) cancelAnimationFrame(rafHandle);
+        ro.disconnect();
+        if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
+      }
+    };
+  }
+
+  function loadRubik3D() {
+    if (!rubik3D) {
+      rubik3D = createRubik3D(cubeViewport);
+    }
+    return rubik3D;
+  }
+
+  function openCubePreview() {
+    if (historyPageOpen) closeHistoryPage();
+    cubeScrambleEl.textContent = currentScramble;
+    cubeModal.classList.add('open');
+    cubeModal.setAttribute('aria-hidden', 'false');
+    requestAnimationFrame(() => {
+      const cube = loadRubik3D();
+      cube.start();
+      cube.showScramble(currentScramble, { resetFirst: true });
+    });
+  }
+
+  function closeCubePreview() {
+    if (rubik3D) {
+      rubik3D.cancel();
+      rubik3D.stop();
+    }
+    cubeModal.classList.remove('open');
+    cubeModal.setAttribute('aria-hidden', 'true');
+  }
+
+  function replayCube() {
+    if (!rubik3D) { openCubePreview(); return; }
+    rubik3D.cancel();
+    rubik3D.showScramble(currentScramble, { resetFirst: true });
+  }
+
+  preview3DBtn.addEventListener('click', () => {
+    if (state === 'idle') openCubePreview();
+  });
+  cubeCloseBtn.addEventListener('click', closeCubePreview);
+  cubeModal.addEventListener('click', (e) => { if (e.target === cubeModal) closeCubePreview(); });
+  cubeReplayBtn.addEventListener('click', replayCube);
 
   /* ══════ INIT ══════ */
   scrambleEl.textContent = currentScramble;
