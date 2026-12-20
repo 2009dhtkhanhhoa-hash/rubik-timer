@@ -1625,17 +1625,38 @@
 
   const clampMotion = (value, limit) => Math.max(-limit, Math.min(limit, value));
 
+  let orientationSeen = false;
+  let lastOrientationAt = 0;
+
   function handleDeviceOrientation(event) {
     if (!motionEnabled || event.gamma == null || event.beta == null) return;
-    // A small dead zone prevents sensor noise when the phone is resting.
-    const gamma = Math.abs(event.gamma) < 1.2 ? 0 : event.gamma;
-    const beta = Math.abs(event.beta - 35) < 1.5 ? 35 : event.beta;
-    targetX = clampMotion(gamma * 0.48, 30);
-    targetY = clampMotion((beta - 35) * 0.34, 22);
+    orientationSeen = true;
+    lastOrientationAt = Date.now();
+    // Keep a useful range on iPhone while making small tilts visibly move the wallpaper.
+    const gamma = Math.abs(event.gamma) < 0.7 ? 0 : event.gamma;
+    const beta = Math.abs(event.beta - 35) < 0.9 ? 35 : event.beta;
+    targetX = clampMotion(gamma * 0.95, 54);
+    targetY = clampMotion((beta - 35) * 0.72, 40);
+    motionStatus.textContent = 'Đang hoạt động · Cảm biến đang điều khiển ảnh nền';
     if (!motionFrame) {
       motionLastFrame = performance.now();
       motionFrame = requestAnimationFrame(renderPhoneMotion);
     }
+  }
+
+  function reconnectPhoneMotion() {
+    if (!motionEnabled || document.visibilityState === 'hidden') return;
+    window.removeEventListener('deviceorientation', handleDeviceOrientation, true);
+    window.addEventListener('deviceorientation', handleDeviceOrientation, true);
+    window.removeEventListener('devicemotion', handleDeviceMotion, true);
+    window.addEventListener('devicemotion', handleDeviceMotion, true);
+    orientationSeen = false;
+    motionStatus.textContent = 'Đang kết nối cảm biến… hãy nghiêng nhẹ iPhone';
+    setTimeout(() => {
+      if (motionEnabled && !orientationSeen) {
+        motionStatus.textContent = 'Chưa nhận được dữ liệu hướng · Kiểm tra quyền Chuyển động & hướng trong Safari';
+      }
+    }, 1800);
   }
 
   function renderPhoneMotion(now) {
@@ -1691,15 +1712,11 @@
   }
 
   function activatePhoneMotion(persist = false) {
-    window.removeEventListener('deviceorientation', handleDeviceOrientation, true);
-    window.removeEventListener('devicemotion', handleDeviceMotion, true);
-    window.addEventListener('deviceorientation', handleDeviceOrientation, true);
-    window.addEventListener('devicemotion', handleDeviceMotion, true);
     motionEnabled = true;
     if (persist) store.set('rubik-phone-motion', '1');
     motionToggle.setAttribute('aria-pressed', 'true');
     motionToggle.textContent = '🌌';
-    motionStatus.textContent = 'Đang bật · Nghiêng nhẹ để ảnh trôi mượt như không gian';
+    reconnectPhoneMotion();
   }
 
   async function enablePhoneMotion() {
@@ -1750,6 +1767,11 @@
   motionToggle.addEventListener('click', () => {
     if (motionEnabled) disablePhoneMotion();
     else enablePhoneMotion();
+  });
+  // iOS may suspend sensor delivery while Safari is backgrounded; reconnect on resume.
+  window.addEventListener('pageshow', reconnectPhoneMotion);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') reconnectPhoneMotion();
   });
   // iOS Safari keeps the user's sensor permission between launches.
   // Reattach listeners automatically; do not request permission again on page load.
@@ -3466,7 +3488,7 @@
   /* ══════ PWA / ONLINE STATUS ══════ */
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('sw.js?v=16', { updateViaCache: 'none' }).catch(() => {});
+      navigator.serviceWorker.register('sw.js?v=17', { updateViaCache: 'none' }).catch(() => {});
     });
   }
 
