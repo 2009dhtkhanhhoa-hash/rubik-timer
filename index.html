@@ -1690,6 +1690,18 @@
     }
   }
 
+  function activatePhoneMotion(persist = false) {
+    window.removeEventListener('deviceorientation', handleDeviceOrientation, true);
+    window.removeEventListener('devicemotion', handleDeviceMotion, true);
+    window.addEventListener('deviceorientation', handleDeviceOrientation, true);
+    window.addEventListener('devicemotion', handleDeviceMotion, true);
+    motionEnabled = true;
+    if (persist) store.set('rubik-phone-motion', '1');
+    motionToggle.setAttribute('aria-pressed', 'true');
+    motionToggle.textContent = '🌌';
+    motionStatus.textContent = 'Đang bật · Nghiêng nhẹ để ảnh trôi mượt như không gian';
+  }
+
   async function enablePhoneMotion() {
     try {
       if (typeof DeviceOrientationEvent === 'undefined' && typeof DeviceMotionEvent === 'undefined') {
@@ -1709,13 +1721,7 @@
       if (permissions.some(permission => permission !== 'granted')) {
         throw new Error('sensor-permission-denied');
       }
-      window.addEventListener('deviceorientation', handleDeviceOrientation, true);
-      window.addEventListener('devicemotion', handleDeviceMotion, true);
-      motionEnabled = true;
-      store.set('rubik-phone-motion', '1');
-      motionToggle.setAttribute('aria-pressed', 'true');
-      motionToggle.textContent = '🌌';
-      motionStatus.textContent = 'Đang bật · Nghiêng nhẹ để ảnh trôi mượt như không gian';
+      activatePhoneMotion(true);
     } catch (error) {
       motionEnabled = false;
       motionToggle.setAttribute('aria-pressed', 'false');
@@ -1745,8 +1751,10 @@
     if (motionEnabled) disablePhoneMotion();
     else enablePhoneMotion();
   });
+  // iOS Safari keeps the user's sensor permission between launches.
+  // Reattach listeners automatically; do not request permission again on page load.
   if (store.get('rubik-phone-motion') === '1') {
-    motionStatus.textContent = 'Chạm 📱 để cấp quyền và bật chuyển động';
+    activatePhoneMotion(false);
   }
 
   /* ══════ ẢNH NỀN ══════ */
@@ -3458,7 +3466,7 @@
   /* ══════ PWA / ONLINE STATUS ══════ */
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('sw.js?v=15', { updateViaCache: 'none' }).catch(() => {});
+      navigator.serviceWorker.register('sw.js?v=16', { updateViaCache: 'none' }).catch(() => {});
     });
   }
 
