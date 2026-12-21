@@ -2216,18 +2216,18 @@
   const SUFFIXES = ['', "'", '2'];
   const AXIS = { U: 0, D: 0, L: 1, R: 1, F: 2, B: 2 };
 
-  function generateScramble(len = 20) {
+  function generateScramble(len = 25) {
     const moves = [];
-    let lastFace = null, lastAxis1 = -1, lastAxis2 = -1;
+    let lastFace = null, lastAxis = -1;
+    // Use a longer, well-distributed WCA-style sequence. Avoid adjacent turns
+    // on the same face or axis so the scramble is less visually repetitive.
     while (moves.length < len) {
-      const face = FACES[(Math.random() * 6) | 0];
-      if (face === lastFace) continue;
+      const face = FACES[(Math.random() * FACES.length) | 0];
       const axis = AXIS[face];
-      if (axis === lastAxis1 && axis === lastAxis2) continue;
-      moves.push(face + SUFFIXES[(Math.random() * 3) | 0]);
+      if (face === lastFace || axis === lastAxis) continue;
+      moves.push(face + SUFFIXES[(Math.random() * SUFFIXES.length) | 0]);
       lastFace = face;
-      lastAxis2 = lastAxis1;
-      lastAxis1 = axis;
+      lastAxis = axis;
     }
     return moves.join(' ');
   }
@@ -3488,7 +3488,7 @@
   /* ══════ PWA / ONLINE STATUS ══════ */
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('sw.js?v=17', { updateViaCache: 'none' }).catch(() => {});
+      navigator.serviceWorker.register('sw.js?v=18', { updateViaCache: 'none' }).catch(() => {});
     });
   }
 
