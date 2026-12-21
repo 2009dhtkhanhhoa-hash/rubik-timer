@@ -1287,11 +1287,37 @@
     color: #171a2b !important; background: #fff !important;
   }
 
+  /* Personal-best celebration */
+  .pb-celebration{position:fixed;inset:0;z-index:12000;display:none;align-items:center;justify-content:center;padding:22px;background:rgba(5,8,22,.84);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);overflow:hidden}
+  .pb-celebration.open{display:flex;animation:pbFadeIn .35s ease both}
+  .pb-card{position:relative;z-index:2;width:min(92vw,430px);max-height:88vh;overflow:auto;text-align:center;padding:22px 20px 24px;border:1px solid rgba(255,255,255,.5);border-radius:28px;background:linear-gradient(145deg,rgba(40,48,78,.96),rgba(13,17,35,.97));box-shadow:0 24px 90px rgba(0,0,0,.5),0 0 35px rgba(255,210,80,.18);animation:pbPop .55s cubic-bezier(.16,1.35,.4,1) both}
+  .pb-photo{display:block;width:min(100%,310px);max-height:38vh;object-fit:cover;margin:0 auto 17px;border:4px solid #fff;border-radius:22px;box-shadow:0 10px 35px rgba(0,0,0,.4)}
+  .pb-title{margin:4px 0 10px;color:#ffe27a;font-size:clamp(25px,7vw,38px);font-weight:1000;line-height:1.12;letter-spacing:1.1px;text-shadow:0 3px 18px rgba(255,170,30,.45)}
+  .pb-subtitle{margin:0 0 18px;color:#fff;font-size:18px;font-weight:750}
+  .pb-time{display:inline-block;margin:0 0 18px;padding:8px 18px;border-radius:999px;background:rgba(255,255,255,.13);color:#fff;font-size:25px;font-weight:900;font-variant-numeric:tabular-nums}
+  .pb-close{display:block;width:100%;padding:12px 18px;border:1px solid rgba(255,255,255,.55);border-radius:15px;background:rgba(255,255,255,.15);color:#fff;font-size:16px;font-weight:800}
+  #pbFireworks{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+  @keyframes pbFadeIn{from{opacity:0}to{opacity:1}}
+  @keyframes pbPop{from{opacity:0;transform:translateY(30px) scale(.78)}to{opacity:1;transform:translateY(0) scale(1)}}
+  @media(prefers-reduced-motion:reduce){.pb-celebration.open,.pb-card{animation:none}}
 </style>
 </head>
 <body>
 
 <div class="photo-bg" id="photoBg" aria-hidden="true"></div>
+
+<div class="pb-celebration" id="pbCelebration" aria-hidden="true">
+  <canvas id="pbFireworks" aria-hidden="true"></canvas>
+  <div class="pb-card" role="dialog" aria-modal="true" aria-labelledby="pbTitle">
+    <img class="pb-photo" src="assets/pb-celebration.jpg" alt="Ảnh chúc mừng kỷ lục mới">
+    <div class="pb-title" id="pbTitle">CHUC MUNG THANG LON</div>
+    <p class="pb-subtitle">🏆 KỶ LỤC MỚI! Bạn làm được rồi!</p>
+    <div class="pb-time" id="pbRecordTime">0.00</div>
+    <button class="pb-close" id="pbClose" type="button">Tiếp tục</button>
+  </div>
+</div>
+
+
 
 <div class="app">
 
@@ -2529,7 +2555,83 @@
     setState('idle');
   }
 
+  const pbCelebration = $('pbCelebration');
+  const pbRecordTime = $('pbRecordTime');
+  const pbClose = $('pbClose');
+  const pbCanvas = $('pbFireworks');
+  let pbCloseTimer = null;
+  let pbFireworkFrame = 0;
+
+  function closePBCelebration() {
+    pbCelebration.classList.remove('open');
+    pbCelebration.setAttribute('aria-hidden', 'true');
+    if (pbCloseTimer) clearTimeout(pbCloseTimer);
+    if (pbFireworkFrame) cancelAnimationFrame(pbFireworkFrame);
+    pbFireworkFrame = 0;
+  }
+
+  function showPBCelebration(ms) {
+    pbRecordTime.textContent = formatTime(ms);
+    pbCelebration.classList.add('open');
+    pbCelebration.setAttribute('aria-hidden', 'false');
+    startPBFireworks();
+    if (pbCloseTimer) clearTimeout(pbCloseTimer);
+    pbCloseTimer = setTimeout(closePBCelebration, 7500);
+  }
+
+  function startPBFireworks() {
+    const ctx = pbCanvas.getContext('2d');
+    if (!ctx) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = pbCanvas.clientWidth || window.innerWidth;
+    const h = pbCanvas.clientHeight || window.innerHeight;
+    pbCanvas.width = Math.round(w * dpr);
+    pbCanvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const particles = [];
+    const colors = ['#ffdf62','#ff5577','#65e8ff','#a78bfa','#8dff9b','#ffffff'];
+    const started = performance.now();
+    let lastBurst = 0;
+    function burst() {
+      const x = w * (.12 + Math.random() * .76);
+      const y = h * (.12 + Math.random() * .52);
+      const color = colors[(Math.random() * colors.length) | 0];
+      const count = 42 + ((Math.random() * 22) | 0);
+      for (let i = 0; i < count; i++) {
+        const angle = Math.PI * 2 * i / count + Math.random() * .12;
+        const speed = 1.3 + Math.random() * 4.1;
+        particles.push({x,y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,life:48+Math.random()*30,max:78,size:1.5+Math.random()*2.3,color});
+      }
+    }
+    function frame(now) {
+      if (!pbCelebration.classList.contains('open')) return;
+      ctx.clearRect(0,0,w,h);
+      if (now - lastBurst > 430 && now - started < 5200) { burst(); lastBurst = now; }
+      for (let i=particles.length-1;i>=0;i--) {
+        const p=particles[i]; p.x+=p.vx; p.y+=p.vy; p.vy+=.045; p.vx*=.992; p.life--;
+        if (p.life<=0) { particles.splice(i,1); continue; }
+        ctx.globalAlpha=Math.min(1,p.life/18);
+        ctx.fillStyle=p.color; ctx.beginPath(); ctx.arc(p.x,p.y,p.size,0,Math.PI*2); ctx.fill();
+      }
+      ctx.globalAlpha=1;
+      if (now-started<6100 || particles.length) pbFireworkFrame=requestAnimationFrame(frame);
+      else pbFireworkFrame=0;
+    }
+    burst(); lastBurst=performance.now();
+    pbFireworkFrame=requestAnimationFrame(frame);
+  }
+
+  pbClose.addEventListener('click', closePBCelebration);
+  pbCelebration.addEventListener('click', e => { if (e.target === pbCelebration) closePBCelebration(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && pbCelebration.classList.contains('open')) closePBCelebration(); });
+
   function addSolve(ms, scramble, penalty) {
+    const solveTime = effectiveMs({ ms, penalty: penalty || null });
+    const previousBest = history.reduce((best, entry) => {
+      const time = effectiveMs(entry);
+      return time === null ? best : (best === null ? time : Math.min(best, time));
+    }, null);
+    const isNewPersonalBest = solveTime !== null && (previousBest === null || solveTime < previousBest);
     history.unshift({
       id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
       ms, scramble,
@@ -2538,6 +2640,7 @@
     });
     saveHistory();
     renderAll();
+    if (isNewPersonalBest) showPBCelebration(solveTime);
   }
 
   function newScramble() {
@@ -3488,7 +3591,7 @@
   /* ══════ PWA / ONLINE STATUS ══════ */
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('sw.js?v=18', { updateViaCache: 'none' }).catch(() => {});
+      navigator.serviceWorker.register('sw.js?v=19', { updateViaCache: 'none' }).catch(() => {});
     });
   }
 
