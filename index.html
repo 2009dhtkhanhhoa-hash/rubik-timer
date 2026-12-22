@@ -1133,6 +1133,7 @@
     position: relative;
   }
   .cube-viewport:active { cursor: grabbing; }
+  .cube-gesture-hint { text-align: center; color: var(--text-muted, var(--text)); font-size: 11px; line-height: 1.45; opacity: 0.82; padding: 0 6px 2px; }
   .cube-viewport canvas {
     display: block;
     width: 100% !important;
@@ -1483,7 +1484,8 @@
       <button class="icon-btn" id="cubeReplay" title="Xem lại từ đầu" aria-label="Xem lại từ đầu">🔄</button>
       <button class="icon-btn" id="cubeClose" title="Đóng" aria-label="Đóng">✕</button>
     </div>
-    <div class="cube-viewport" id="cubeViewport"></div>
+    <div class="cube-viewport" id="cubeViewport" aria-label="Mô hình Rubik 3D, vuốt để xoay và dùng hai ngón tay để phóng to thu nhỏ"></div>
+    <div class="cube-gesture-hint">👆 Vuốt trái / phải / lên / xuống để xoay khối theo ngón tay · Chụm 2 ngón để thu phóng</div>
     <div class="cube-speed-control">
       <div class="cube-speed-heading">
         <label for="cubeSpeed">⚙️ Tốc độ mô phỏng</label>
@@ -3091,8 +3093,8 @@
     ];
 
     // Màu chuẩn WCA
-    const COL_U = '#f5f5f5'; // Trắng
-    const COL_D = '#ffd500'; // Vàng
+    const COL_U = '#ffd500'; // Vàng ở mặt trên (U)
+    const COL_D = '#f5f5f5'; // Trắng ở mặt dưới (D)
     const COL_F = '#00a651'; // Xanh lá
     const COL_B = '#0051ba'; // Xanh dương
     const COL_R = '#c41e3a'; // Đỏ
@@ -3106,8 +3108,8 @@
     let cancelled = false;
 
     let yaw = -0.62;
-    let pitch = 0.46;
-    let zoom = 1.0;
+    let pitch = 0.52;
+    let zoom = 1.12;
 
     function initCube() {
       cubies = [];
@@ -3216,7 +3218,7 @@
 
       const V = mulMat(rotX(pitch), rotY(yaw));
       const camDist = 7.4;
-      const focal = Math.min(W, H) * 1.38 * zoom;
+      const focal = Math.min(W, H) * 1.48 * zoom;
       const cx = W / 2;
       const cy = H / 2;
 
@@ -3292,7 +3294,7 @@
         if (face.color !== INNER) {
           const mx = (pts[0][0] + pts[1][0] + pts[2][0] + pts[3][0]) / 4;
           const my = (pts[0][1] + pts[1][1] + pts[2][1] + pts[3][1]) / 4;
-          const k = 0.84;
+          const k = 0.87;
           ctx.beginPath();
           ctx.moveTo(mx + (pts[0][0] - mx) * k, my + (pts[0][1] - my) * k);
           ctx.lineTo(mx + (pts[1][0] - mx) * k, my + (pts[1][1] - my) * k);
@@ -3351,7 +3353,8 @@
         const dy = e.clientY - lastY;
         lastX = e.clientX;
         lastY = e.clientY;
-        yaw -= dx * 0.012;
+        // Direct manipulation: kéo tay sang đâu, khối Rubik xoay theo hướng đó.
+        yaw += dx * 0.012;
         pitch += dy * 0.012;
         pitch = Math.max(-1.45, Math.min(1.45, pitch));
       }
@@ -3404,8 +3407,8 @@
         anim = null;
         initCube();
         yaw = -0.62;
-        pitch = 0.46;
-        zoom = 1.0;
+        pitch = 0.52;
+        zoom = 1.12;
       },
       async showScramble(scramble, opts = {}) {
         cancelled = false;
