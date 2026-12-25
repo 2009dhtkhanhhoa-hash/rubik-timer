@@ -2503,9 +2503,8 @@
     if (remaining > 0) {
       timerEl.textContent = formatTime(remaining);
       if (remaining <= 3000) timerEl.classList.add('inspect-warn');
-      if (state === 'inspecting') {
-        inspectStatus.textContent = `Đang nhìn đề · còn ${formatTime(remaining)}`;
-      }
+      // Giữ trạng thái cố định; đồng hồ lớn đã hiển thị thời gian còn lại.
+      // Không cập nhật text mỗi frame để tránh Safari reflow/scroll giật.
     } else if (elapsed < DNF_MS) {
       timerEl.textContent = '+2';
       timerEl.classList.add('inspect-over');
