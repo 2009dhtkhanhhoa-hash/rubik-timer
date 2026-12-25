@@ -2757,10 +2757,14 @@
 
   function openSolveDetail(item) {
     if (!item) return;
-    const rawMs = Number(item.ms) || 0;
     const effective = effectiveMs(item);
-    $('solveDetailTime').textContent = effective === null ? 'DNF' : formatTime(effective);
-    $('solveDetailSeconds').textContent = effective === null ? 'DNF' : (effective / 1000).toFixed(2) + ' s';
+    // Use the exact same floor-to-centiseconds formatter as the history rows.
+    // This prevents 29.23 in the list becoming 29.24 in the detail modal.
+    const timeText = effective === null ? 'DNF' : formatTime(effective);
+    $('solveDetailTime').textContent = timeText;
+    $('solveDetailSeconds').textContent = effective === null
+      ? 'DNF'
+      : (Math.floor(effective / 10) / 100).toFixed(2) + ' s';
     $('solveDetailDate').textContent = item.date ? new Date(item.date).toLocaleString('vi-VN') : '—';
     $('solveDetailScramble').textContent = item.scramble || 'Không có dữ liệu scramble';
     solveDetailModal.classList.add('open');
