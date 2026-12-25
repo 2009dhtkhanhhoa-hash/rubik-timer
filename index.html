@@ -892,6 +892,28 @@
   [data-theme="light"] .row-del { color: rgba(0, 0, 0, 0.45); }
   .row-del:hover { color: var(--red); background: rgba(255, 92, 124, 0.14); }
 
+  .scramble-solution-modal {
+    position:fixed; inset:0; z-index:1200; display:flex; align-items:center; justify-content:center;
+    padding:18px; background:rgba(4,8,22,.72); backdrop-filter:blur(12px);
+    opacity:0; visibility:hidden; pointer-events:none; transition:opacity .2s ease,visibility .2s ease;
+  }
+  .scramble-solution-modal.open { opacity:1; visibility:visible; pointer-events:auto; }
+  .scramble-solution-panel {
+    width:min(100%,520px); max-height:min(82vh,760px); overflow:auto; padding:20px;
+    border:1px solid var(--glass-border); border-radius:24px; background:var(--panel-bg,rgba(20,25,48,.96));
+    box-shadow:0 24px 80px rgba(0,0,0,.4); color:var(--text);
+    display:flex; flex-direction:column; gap:15px;
+  }
+  .scramble-solution-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .scramble-solution-title { font-size:18px; font-weight:800; }
+  .scramble-solution-status { color:var(--muted); font-size:13px; line-height:1.5; }
+  .scramble-solution-moves {
+    padding:15px; border:1px solid var(--glass-border); border-radius:16px; background:var(--glass-bg);
+    font:700 19px/1.8 ui-monospace,"SF Mono",Menlo,Consolas,monospace; letter-spacing:.5px;
+    overflow-wrap:anywhere; color:var(--accent); min-height:56px;
+  }
+  .scramble-solution-count { font-size:13px; color:var(--muted); }
+
   .solve-detail-modal {
     position: fixed; inset: 0; z-index: 720;
     display: flex; align-items: center; justify-content: center;
@@ -1425,6 +1447,7 @@
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-self:flex-start;">
       <button class="btn ghost small" id="newScramble">🎲 Đổi scramble (S)</button>
       <button class="btn accent small" id="preview3D">🧊 Xem 3D</button>
+      <button class="btn ghost small" id="solveScrambleBtn">⚡ Giải scramble</button>
     </div>
   </section>
 
@@ -1528,6 +1551,18 @@
       <div class="cube-speed-ends"><span>Nhanh</span><span>Chậm</span></div>
     </div>
     <div class="cube-scramble" id="cubeScramble">—</div>
+  </div>
+</div>
+
+<div class="scramble-solution-modal" id="scrambleSolutionModal" aria-hidden="true">
+  <div class="scramble-solution-panel" role="dialog" aria-modal="true" aria-labelledby="scrambleSolutionTitle">
+    <div class="scramble-solution-head">
+      <div class="scramble-solution-title" id="scrambleSolutionTitle">⚡ Lời giải scramble</div>
+      <button class="icon-btn" id="scrambleSolutionClose" aria-label="Đóng">✕</button>
+    </div>
+    <div class="scramble-solution-status" id="scrambleSolutionStatus">Đang chuẩn bị bộ giải…</div>
+    <div class="scramble-solution-moves" id="scrambleSolutionMoves">—</div>
+    <div class="scramble-solution-count" id="scrambleSolutionCount"></div>
   </div>
 </div>
 
@@ -3575,6 +3610,85 @@
     rubik3D.cancel();
     rubik3D.showScramble(currentScramble, { resetFirst: true });
   }
+
+  /* ══════ SCRAMBLE SOLVER ══════ */
+  const solveScrambleBtn = $('solveScrambleBtn');
+  const scrambleSolutionModal = $('scrambleSolutionModal');
+  const scrambleSolutionStatus = $('scrambleSolutionStatus');
+  const scrambleSolutionMoves = $('scrambleSolutionMoves');
+  const scrambleSolutionCount = $('scrambleSolutionCount');
+  const scrambleSolutionClose = $('scrambleSolutionClose');
+  let cubeSolverPromise = null;
+  let cubeSolverReady = false;
+
+  function loadSolverScript(src) {
+    return new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = src;
+      script.async = true;
+      script.onload = resolve;
+      script.onerror = () => reject(new Error('Không tải được thư viện giải Rubik.'));
+      document.head.appendChild(script);
+    });
+  }
+
+  async function ensureCubeSolver() {
+    if (window.Cube && window.Cube.initSolver) return window.Cube;
+    if (!cubeSolverPromise) {
+      cubeSolverPromise = (async () => {
+        const base = 'https://cdn.jsdelivr.net/npm/cubejs@1.3.2/lib/';
+        await loadSolverScript(base + 'cube.js');
+        await loadSolverScript(base + 'solve.js');
+        if (!window.Cube || !window.Cube.initSolver) throw new Error('Thư viện giải Rubik không tương thích.');
+        return window.Cube;
+      })().catch(err => { cubeSolverPromise = null; throw err; });
+    }
+    return cubeSolverPromise;
+  }
+
+  function closeScrambleSolution() {
+    scrambleSolutionModal.classList.remove('open');
+    scrambleSolutionModal.setAttribute('aria-hidden', 'true');
+  }
+
+  async function solveCurrentScramble() {
+    if (state !== 'idle') return;
+    scrambleSolutionModal.classList.add('open');
+    scrambleSolutionModal.setAttribute('aria-hidden', 'false');
+    scrambleSolutionMoves.textContent = '…';
+    scrambleSolutionCount.textContent = '';
+    scrambleSolutionStatus.textContent = 'Đang tải bộ giải và tính lời giải…';
+    solveScrambleBtn.disabled = true;
+    try {
+      const Cube = await ensureCubeSolver();
+      if (!cubeSolverReady) {
+        scrambleSolutionStatus.textContent = 'Đang khởi tạo bộ giải 2-phase lần đầu…';
+        await new Promise(resolve => setTimeout(resolve, 40));
+        Cube.initSolver();
+        cubeSolverReady = true;
+      }
+      const scramble = String(currentScramble || '').trim();
+      if (!scramble) throw new Error('Chưa có scramble để giải.');
+      const cube = new Cube();
+      cube.move(scramble);
+      const solution = cube.solve();
+      const moves = String(solution || '').trim().split(/\s+/).filter(Boolean);
+      scrambleSolutionMoves.textContent = moves.length ? moves.join('  ') : 'Đã ở trạng thái hoàn thành';
+      scrambleSolutionCount.textContent = moves.length + ' bước · Bộ giải 2-phase';
+      scrambleSolutionStatus.textContent = 'Lời giải cho scramble hiện tại (đọc từ trái sang phải):';
+    } catch (err) {
+      scrambleSolutionMoves.textContent = 'Không thể tạo lời giải.';
+      scrambleSolutionStatus.textContent = (err && err.message) ? err.message : 'Hãy kiểm tra kết nối mạng rồi thử lại.';
+    } finally {
+      solveScrambleBtn.disabled = false;
+    }
+  }
+
+  solveScrambleBtn.addEventListener('click', solveCurrentScramble);
+  scrambleSolutionClose.addEventListener('click', closeScrambleSolution);
+  scrambleSolutionModal.addEventListener('click', e => {
+    if (e.target === scrambleSolutionModal) closeScrambleSolution();
+  });
 
   preview3DBtn.addEventListener('click', () => {
     if (state === 'idle') openCubePreview();
