@@ -106,9 +106,12 @@
   .snow-layer {
     position: fixed;
     inset: 0;
-    z-index: 200;
+    z-index: 900;
+    display: block;
+    visibility: visible;
     pointer-events: none;
     overflow: hidden;
+    contain: strict;
   }
 
   .snowflake {
@@ -887,6 +890,31 @@
   [data-theme="light"] .row-del { color: rgba(0, 0, 0, 0.45); }
   .row-del:hover { color: var(--red); background: rgba(255, 92, 124, 0.14); }
 
+  .solve-detail-modal {
+    position: fixed; inset: 0; z-index: 720;
+    display: flex; align-items: center; justify-content: center;
+    padding: 18px; background: rgba(0,0,0,.62);
+    -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px);
+    opacity: 0; visibility: hidden; pointer-events: none;
+    transition: opacity .2s ease, visibility .2s ease;
+  }
+  .solve-detail-modal.open { opacity: 1; visibility: visible; pointer-events: auto; }
+  .solve-detail-panel {
+    width: min(100%, 480px); max-height: min(82vh, 680px); overflow-y: auto;
+    padding: 18px; display: flex; flex-direction: column; gap: 14px;
+    border: 1px solid var(--glass-border); border-radius: 22px;
+    background: var(--glass-bg-strong); -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur); box-shadow: 0 18px 55px rgba(0,0,0,.4);
+  }
+  .solve-detail-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .solve-detail-title { font-size:17px; font-weight:800; }
+  .solve-detail-time { font: 800 42px/1.1 ui-monospace, "SF Mono", Menlo, Consolas, monospace; text-align:center; font-variant-numeric:tabular-nums; padding:12px 0; }
+  .solve-detail-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .solve-detail-stat { padding:12px; border:1px solid var(--glass-border); border-radius:14px; background:var(--glass-bg); }
+  .solve-detail-stat small { display:block; color:var(--muted); font-size:11px; letter-spacing:.08em; text-transform:uppercase; }
+  .solve-detail-stat strong { display:block; margin-top:5px; font-size:17px; font-variant-numeric:tabular-nums; }
+  .solve-detail-scramble { padding:13px; border:1px solid var(--glass-border); border-radius:14px; background:var(--glass-bg); font:600 14px/1.8 ui-monospace, "SF Mono", Menlo, Consolas, monospace; overflow-wrap:anywhere; user-select:text; -webkit-user-select:text; }
+
   .history-page {
     position: fixed;
     inset: 0;
@@ -1505,6 +1533,24 @@
 <div class="stop-hint" id="stopHint" aria-hidden="true">Chạm bất kỳ đâu để dừng</div>
 
 <div class="snow-layer" id="snowLayer" aria-hidden="true"></div>
+
+<div class="solve-detail-modal" id="solveDetailModal" aria-hidden="true">
+  <div class="solve-detail-panel" role="dialog" aria-modal="true" aria-labelledby="solveDetailTitle">
+    <div class="solve-detail-head">
+      <div class="solve-detail-title" id="solveDetailTitle">⏱️ Chi tiết lượt giải</div>
+      <button class="icon-btn" id="solveDetailClose" aria-label="Đóng">✕</button>
+    </div>
+    <div class="solve-detail-time" id="solveDetailTime">0.00</div>
+    <div class="solve-detail-grid">
+      <div class="solve-detail-stat"><small>Thời gian (giây)</small><strong id="solveDetailSeconds">0.00 s</strong></div>
+      <div class="solve-detail-stat"><small>Thời điểm</small><strong id="solveDetailDate">—</strong></div>
+    </div>
+    <div>
+      <div class="label" style="margin-bottom:8px">Scramble</div>
+      <div class="solve-detail-scramble" id="solveDetailScramble">—</div>
+    </div>
+  </div>
+</div>
 
 <script>
 (() => {
@@ -2193,23 +2239,31 @@
   let snowEnabled = store.get('rubik-snow') !== '0';
 
   function applySnow() {
-    snowLayer.style.display = snowEnabled ? '' : 'none';
+    if (!snowLayer || !snowToggle) return;
+    snowLayer.style.display = snowEnabled ? 'block' : 'none';
+    snowLayer.style.visibility = snowEnabled ? 'visible' : 'hidden';
     snowToggle.classList.toggle('off', !snowEnabled);
+    snowToggle.setAttribute('aria-pressed', String(snowEnabled));
+    if (snowEnabled && snowLayer.childElementCount === 0) generateSnow();
   }
 
   snowToggle.addEventListener('click', () => {
     snowEnabled = !snowEnabled;
-    applySnow();
     store.set('rubik-snow', snowEnabled ? '1' : '0');
     prefs.set('snow', snowEnabled);
+    applySnow();
   });
 
   function generateSnow() {
-    for (let i = 0; i < 70; i++) {
+    if (!snowLayer) return;
+    snowLayer.replaceChildren();
+    for (let i = 0; i < 90; i++) {
       const f = document.createElement('div');
       f.className = 'snowflake';
-      const s = 3 + Math.random() * 7;
-      f.style.cssText = `left:${Math.random() * 100}%;width:${s}px;height:${s}px;animation-delay:${Math.random() * 16}s;animation-duration:${9 + Math.random() * 11}s;opacity:${0.55 + Math.random() * 0.45}`;
+      const size = 3 + Math.random() * 7;
+      const duration = 9 + Math.random() * 11;
+      const delay = -Math.random() * duration;
+      f.style.cssText = `left:${Math.random() * 100}%;width:${size}px;height:${size}px;animation-delay:${delay}s;animation-duration:${duration}s;opacity:${0.55 + Math.random() * 0.45}`;
       snowLayer.appendChild(f);
     }
   }
@@ -2311,6 +2365,7 @@
   const openFullHistoryBtn = $('openFullHistory'), fullHistoryList = $('fullHistoryList');
   const fullClearAllBtn = $('fullClearAll');
   const stopLayer = $('stopLayer'), stopHint = $('stopHint');
+  const solveDetailModal = $('solveDetailModal');
 
   /* ══════ STATE ══════ */
   let state = 'idle';
@@ -2694,6 +2749,30 @@
     document.body.style.overflow = '';
   }
 
+  function escapeDetailText(value) {
+    return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  }
+
+  function openSolveDetail(item) {
+    if (!item) return;
+    const rawMs = Number(item.ms) || 0;
+    const effective = effectiveMs(item);
+    $('solveDetailTime').textContent = effective === null ? 'DNF' : formatTime(effective);
+    $('solveDetailSeconds').textContent = effective === null ? 'DNF' : (effective / 1000).toFixed(2) + ' s';
+    $('solveDetailDate').textContent = item.date ? new Date(item.date).toLocaleString('vi-VN') : '—';
+    $('solveDetailScramble').textContent = item.scramble || 'Không có dữ liệu scramble';
+    solveDetailModal.classList.add('open');
+    solveDetailModal.setAttribute('aria-hidden', 'false');
+  }
+
+  function closeSolveDetail() {
+    solveDetailModal.classList.remove('open');
+    solveDetailModal.setAttribute('aria-hidden', 'true');
+  }
+
+  $('solveDetailClose').addEventListener('click', closeSolveDetail);
+  solveDetailModal.addEventListener('click', e => { if (e.target === solveDetailModal) closeSolveDetail(); });
+
   function handleHistoryClick(e) {
     const row = e.target.closest('.row');
     if (!row) return;
@@ -2714,7 +2793,11 @@
       else item.penalty = null;
       saveHistory();
       renderAll();
+      return;
     }
+
+    const item = history.find(x => String(x.id) === id);
+    openSolveDetail(item);
   }
 
   historyListEl.addEventListener('click', handleHistoryClick);
