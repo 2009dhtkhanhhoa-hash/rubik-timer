@@ -825,6 +825,8 @@
   [data-theme="light"] .row { border-bottom-color: rgba(0, 0, 0, 0.1); }
   .row:last-child { border-bottom: none; }
   .row:hover { background: rgba(255, 255, 255, 0.06); border-radius: 10px; }
+  .full-row { cursor: pointer; -webkit-tap-highlight-color: rgba(170, 195, 255, .18); }
+  .full-row .row-scramble { cursor: pointer; }
 
   .row-index {
     font-size: 12px;
@@ -2802,6 +2804,15 @@
 
   historyListEl.addEventListener('click', handleHistoryClick);
   fullHistoryList.addEventListener('click', handleHistoryClick);
+
+  // iOS Safari fallback: capture taps on the full history row itself.
+  document.addEventListener('click', (e) => {
+    const row = e.target.closest('.full-row');
+    if (!row || !historyPageOpen) return;
+    if (e.target.closest('.row-time, .row-del')) return;
+    const item = history.find(x => String(x.id) === String(row.dataset.id));
+    if (item) openSolveDetail(item);
+  }, true);
 
   /* ══════ KEYBOARD ══════ */
   window.addEventListener('keydown', (e) => {
